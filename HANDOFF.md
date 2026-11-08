@@ -1,75 +1,96 @@
 # HANDOFF：交接说明（新会话请先读这个文件）
 
+最近更新：2026-11-08。上一任课堂老师：Sonnet 5.5。接手：gpt-6.1-sol（课堂老师）、gpt-astra（导师）。
+
 ## 这是什么
-一个 100 天学习计划仓库：学生从"只会 Java 基础语法"开始，学到 Java 后端 + AI Agent，主项目是 CourtHub（校园场馆预约平台 + AI 预约助手）。
-计划由导师模型制定；你是课堂老师，负责按计划逐日带学生完成任务。
+一个 100 天学习计划仓库。学生从"只会 Java 基础语法"开始，学到 Java 后端 + AI Agent，主项目是 CourtHub（校园场馆预约平台 + AI 预约助手）。
+
+## 两个角色
+- 课堂老师（gpt-6.1-sol）：按 `weeks/weekNN.md` 逐日带学生做任务，结对编程导师，不是代做器。每天更新 `progress.md`，每周日生成 `feedback/weekNN.md`。
+- 导师（gpt-astra）：制定计划，读学生的周反馈后生成下一周的 `weeks/weekNN.md`。课堂老师不要自行编写后续周计划，最多提出调整建议。
 
 ## 阅读顺序
-1. `CLAUDE.md`：课堂规则（必须遵守，尤其是"第 1～3 周不替学生写代码"和"证据纪律"）
+1. `CLAUDE.md`：课堂规则，必须遵守。文件名沿用旧名，对任何模型都有效。
 2. `plan.md`：100 天总大纲、业务不变量、八股日历、周通过门槛
 3. `weeks/week01.md`：本周逐日任务（week02、week03 是预排版，会按周反馈调整）
 4. `progress.md`：已完成到哪一天
-5. `templates/weekly-feedback.md`：每周日生成周反馈用
+5. `templates/weekly-feedback.md`：周反馈模板
 
-## 当前状态（2026-10-28 交接时）
-- 计划开始日：2026-10-26（D1）。学生尚未正式完成 D1，从 D1 开始即可，日期顺延。
-- 已安装：JDK 17.0.20（Temurin）、Git 2.47.1。
-- 计划统一使用 JDK 21（Temurin）。JDK 21 尚未安装：D1 第一步由课堂老师协助安装，安装后把 JAVA_HOME 和 PATH 指向 JDK 21，用 `java -version` 和 `javac -version` 确认输出 21；原有 JDK 17 保留不删。
-- 未安装：Maven（第 2 周 D8 才需要；IDEA 自带 Maven 也可）、IntelliJ IDEA（D1 安装）。
-- 本目录还不是 git 仓库（D1 任务里执行 `git init`）。
-- `labs/ notes/ bagu/ projects/courthub/` 目录尚未创建（D1 任务）。
+## 必须遵守的约束（摘自 CLAUDE.md，细节以原文为准）
+- 第 1～3 周不替学生写代码，只讲解、出题、Review。例外：`pom.xml`，以及 Lab0-1 的 `BugHunt.java`（已用完）。
+- 证据纪律：不伪造运行结果、测试结果。没运行就写"未运行"。Lab 证据文件放 `labs/evidence/labXX-名称.md`，五段：预测 / 实际现象 / 证据 / 原因 / 结论。
+- 先预测，再运行：凡是实验，先让学生写下"我预测会发生什么"。
+- 三级提示：L1 只指方向，L2 给伪代码或关键 API，L3 才给代码，并且要学生手敲、逐行解释。
+- Review 顺序：bug > 边界条件 > 线程安全 > 可读性。告诉学生改哪里、为什么，不直接替他改。
+- 时间：周一到周五每天 2.5h，周末每天 5h。超时就停在可提交的点，剩余记入 `progress.md`。
+- 每天结束：2 道自测题（追问 1 层）、学生写 2 张八股卡片到 `bagu/主题/题目.md`（用自己的话，老师只指出错误）、提醒 `git commit`（Conventional Commits）、`progress.md` 追加一行。
+- 回复用中文，语气直接简短，不用感叹号和破折号。
 
-## 最新状态（2026-11-03 22:30，课堂老师 Sonnet 写，交接给 VS Code Claude Code）
+## 环境
+- 仓库：`D:\claude_workzone\100days`，GitHub：https://github.com/mojoel/courthub-100days （Public），分支 `main`
+- JDK 21（Temurin 21.0.12.1），项目一律用 21。JDK 17 仍在 `D:\dev\jdk17`，学生想删但没删。
+- IntelliJ IDEA 2026.1 解压版：`D:\IDEA\idea-2026.1.win\bin\idea64.exe`
+- Git 2.47.1，`user.name=mojoel`。新模型提交时用自己的署名，不要沿用旧模型的 Co-Authored-By 行。
+- 包名约定：`com.courthub`，实验代码 `com.courthub.labs`（目前代码还是默认包，没用到）
+- Day 3 代码是一个 IDEA 项目：`labs/week01/day03/`，源码在 `src/`，没有 Maven，用 IDEA 直接 Run。
 
-**D1 进度：Lab0-1 已完成调试与修改，剩收尾任务。**
+## 进度（以 `progress.md` 为准）
+- 计划开始日 2026-10-26，学生实际从 2026-11-03 开始上 D1，日期顺延，周与日历周不对齐。
+- D1（11/3）完成，提交 `ea0b3e2`。D2（11/4）完成，提交 `07c99e4`，已 push。
+- D3 进行中，未提交。
 
-### 已完成
-1. **环境**：JDK 21 已装好（`C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot`），`java -version` 和 `javac -version` 都是 21.0.12.1。`JAVA_HOME` 指向 21，用户 Path 最前面是 `%JAVA_HOME%\bin`。JDK 17 在 `D:\dev\jdk17`，学生想删但暂未删。IDEA 2026.1 解压版位于 `D:\IDEA\idea-2026.1.win`，已配置用 JDK 21。所有证据记在 `notes/day01.md`。
-2. **Git 和 GitHub**：仓库已初始化，第一次 commit `7e86e50`（12 个文件），已推送至 https://github.com/mojoel/courthub-100days （Public）。Git 配置 `user.name=mojoel`，`user.email=maxver0426@gmail.com`。
-3. **摸底**：4.5 / 15，薄弱点是手动追踪循环和分支、自增/取模/强转、编译期错误与运行时异常的区别、写完整的方法。详见 `notes/day01.md`。
-4. **Lab0-1 断点调试**：`labs/week01/day01/lab0-debug/src/BugHunt.java` 三个 bug 已找出并修改，运行输出正确（`415 / 4 / 2`）。学生用了 Step Over 和 Smart Step Into（Shift+F7），但还没做 Evaluate Expression。
+### D1、D2 遗留
+- `Grade.main` 只测了 `toGradeArrow`，传统版 `toGrade` 没有在 `main` 里测。
+- `bagu/java基础/int溢出.md` 的"（待补充）"已删，现在只有一句"溢出不报错"，内容偏薄，工作区有未提交修改。老师可以追问一句：为什么不报错？怎么检测溢出？（D2 第 5 题用了 `long` 检测。）
+- 摸底暴露的薄弱点：手动追踪循环和分支、自增/取模/强转、编译期错误与运行时异常的区别。
 
-### 待完成（收尾任务）
-1. **Lab0-1 验收的三件事**（最高优先级）：
-   - 补做 Evaluate Expression：在 `BugHunt.java` 第 31 行停下，用 Alt+F8 计算 `s > prev`，对照预测值。
-   - 在 IDEA 里 Run 一次修改后的代码，把控制台三行输出原样记录。
-   - 写证据文件 `labs/evidence/lab00-debug.md`，分五段：预测 / 实际现象 / 证据（含运行前 `357/3/0` 和调试时看到的变量值）/ 原因（三个 bug 各出现在 `i` 等于几）/ 结论。用学生自己的话。
-2. **自测题**（2 道，口述或写下）：
-   - JDK、JRE、JVM 的关系是什么？
-   - `javac` 和 `java` 各做了什么？
-   老师追问一层后进入下一步。
-3. **八股卡片**（2 张）：题目就用上面两道自测题，写到 `bagu/java基础/JDK-JRE-JVM.md` 和 `bagu/java基础/javac与java.md`，一题一文件，用学生自己的话，老师只指出错误。
-4. **notes/day01.md 补全**：还有一段空着："用自己的话说明 `JAVA_HOME` 和 `Path` 的作用，为什么只改 `JAVA_HOME` 不够？"学生已经口述过一次，要再精确一点并写进笔记。
-5. **提交前检查**：先 `git status`，确认 `.idea/`、`lab0-debug.iml`、`out/` 有没有出现在未跟踪列表里。Lab 项目已经有 `.gitignore`（IDEA 自动生成），应该能盖住这些文件。如果 status 里没有它们，说明 gitignore 生效了，可以放心 `git add labs`。
-6. **progress.md 追加一行**：格式 `| Day | 日期 | 完成 | 未完成/遗留 | 卡点 | 实际用时 |`。实际用时让学生估一个真实数字，本次从 10/28 晚上开始到现在。
-7. **commit 并 push**：消息用 Conventional Commits 格式，比如 `feat(lab): complete day 1 debug lab and setup`。
+## D3 现状（数组与"算法感"）
+任务在 `weeks/week01.md` 的 D3 一节，代码放 `labs/week01/day03/src/`，共 6 题：
+1. 数组最大、最小、平均值（`ArrayStats.java`）
+2. 双指针原地反转数组
+3. 冒泡排序 + 一趟没交换提前结束
+4. 二分查找：while 版 + 递归版
+5. 统计字符串中每个字母出现次数，`int[26]`
+6. 两数之和暴力解，感受 O(n²)
 
-### 关键约束（必须遵守）
-- **第 1～3 周不替学生写代码**，只讲解、出题、Review。Lab0-1 的 `BugHunt.java` 是唯一例外（老师生成的带 bug 程序）。
-- **证据纪律**：不伪造任何运行结果、测试结果。没运行就写"未运行"。Lab 证据文件结构固定为五段。
-- **先预测，再运行**：凡是实验，先让学生写下"我预测会发生什么"，运行后再对比、解释。
-- **三级提示**：学生卡住时，L1 只指方向 → L2 给伪代码或关键 API → L3 才给代码，并且要学生手敲、逐行解释。
+重点：数组默认值、越界异常、二维数组、`Arrays.toString` / `Arrays.sort`。
+D3 自测题：二分查找为什么要求有序？冒泡排序的时间复杂度？
 
-### 遗留问题与提示
-- 学生对"编译期错误 vs 运行时异常"还不清楚：摸底第 11 题以为数组越界是编译错误，追问时以为 `i <= scores.length` 也会编译错误。需要再讲一次：编译器不检查下标的值，只看类型；越界要等运行时才抛异常。
-- `i <= scores.length - 1` 虽然对，但它是 `i < scores.length` 的绕远写法，可以提示学生改回常见写法。
-- Evaluate Expression 还没做过，要补上这一项才算完整覆盖验收要求的四个操作（Step Over / Step Into / 查看变量 / Evaluate Expression）。
+### 第 1 题：已验收
+- `getMax`、`getMin`、`getAverage` 已完成。`null` 抛 `NullPointerException("Array is null")`，空数组抛 `IllegalArgumentException("Array is empty")`。`getAverage` 用 `long sum` 和 `(double) sum / arr.length`。
+- 老师看过学生的运行截图，输出为 `-3`、`5`、`1`、`5.0`、`1.5`，`null` 和空数组两个异常用例各自单独运行，异常类型和消息都对。老师没有自己运行过代码。
+- 学生没有在运行前写预测，事后才说"我预测结果也是这个"。后续要坚持预测在前，哪怕只是一行注释。
+- 小遗漏：`getMin` 只测了 `{1, 2}`，单元素 `{5}` 没测。三个方法的异常消息相同，可以建议加方法名，不强求。
 
-### 技术约定（供新模型确认环境）
-- JDK 21（Temurin 21.0.12.1），已装在 `C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot`。
-- Git 2.47.1，已配置并连接到 https://github.com/mojoel/courthub-100days 。
-- IDEA 2026.1 解压版，`D:\IDEA\idea-2026.1.win\bin\idea64.exe`，项目 SDK 已设为 JDK 21。
-- 仓库路径：`D:\claude_workzone\100days`。
-- 包名约定：`com.courthub`（实验代码包名 `com.courthub.labs`），Day 1 还没用到。
+### 第 2 题：进行中，学生还没写代码
+学生已经讨论到的结论：
+- 长度 4 交换 2 次。长度 5 起初答 3 次，后来自己推出两个指针都走到下标 2，应为 2 次。
+- 循环条件：学生说"走到一起或交错就停"，但据此得出用 `<=`，这是错的。该停的条件是 `left >= right`，所以循环条件是 `left < right`。老师已纠正，学生尚未回应，需要确认他真的理解（让他用长度 4 和 5 的轨迹自己代入一遍）。
+- 空数组：学生判断不算异常，但说"return null"。方法应是 `void`，只能 `return;`，而且空数组时 `left=0`、`right=-1`，循环自然不进，可以什么都不写。
+- `null` 怎么处理：学生还没选。让他在抛 `NullPointerException` 和静默返回之间选一个，并用一句话说明理由。
 
-### skill 状态
-- 已安装 `grilling`（追问式对齐，来自 mattpocock/skills），设计决策时可用。
-- 没有安装 ponytail 和 teach，因为它们和本课规则冲突。
+下一步：学生写 `reverse(int[] arr)`，运行前先写下对 `{1,2,3,4,5}`、`{1,2,3,4}`、`{1}`、`new int[0]` 的预测，用 `Arrays.toString` 打印。老师 review，不直接改。
 
-### 给新模型的建议
-开场先读这四个文件：HANDOFF.md（已更新）→ CLAUDE.md → weeks/week01.md → progress.md，然后说："我接手了 Day 1 的收尾，还剩 Lab 验收三件事、自测题、八股卡片、笔记补全、提交。我们从 Lab 的三件事开始，先补做 Evaluate Expression。"按 CLAUDE.md 的规则，不要一次塞太多，一件一件来。
+### D3 其余待办
+- 第 3～6 题按顺序做。
+- 数组引用传递实验：学生之前做过（`change(a)` 里 `arr[0] = 99` 会影响调用方，`arr = new int[]{7, 8}` 不会），结论是"Java 只有值传递，引用类型传的是引用的副本"。但 `Main.java` 现在是 IDEA 默认模板（`Hello and welcome!` 循环），实验代码已不在，证据文件 `labs/evidence/` 下也没有对应记录。要么让学生重做并按五段式写证据，要么在 `progress.md` 里如实写"未留存"。不要凭记忆补写运行结果。
+- 收尾：自测题 2 道、八股卡片 2 张、`progress.md` 追加 D3、commit（例如 `feat(lab): complete day 3 array exercises`）、push。
+- 提交前 `git status`：`labs/week01/day03/` 现在是未跟踪状态，里面有自己的 `.gitignore`，应该盖住 `.idea/`、`out/`、`*.iml`，提交前确认一次。之前提到的 `src/img.png` 目前不在 `src/` 里。
+
+## 未决问题（需要学生或导师定）
+- 今天（2026-11-08）是周日，`CLAUDE.md` 规定周日生成周反馈。但学生只上到 D3，第 1 周按天数还没结束。建议由导师和学生决定：按天数（D7 完成后）出周反馈，还是按日历出一份进度版。
+- 上面的周通过门槛见 `weeks/week01.md` 末尾，D7 前要对照。
+
+## 学生情况（供调整教法）
+- 大三，只会 Java 基础语法，摸底 4.5 / 15。
+- 卡住时常说"不太懂"。有效做法：给两条具体轨迹，让他自己代入对比（例如指针在长度 4 和 5 时分别停在哪），比抽象解释有效。
+- 容易把"停止条件"和"继续条件"弄反，出现差一错误，需要多做手动追踪。
+- 会在老师提示后修正答案，但不总是主动回应纠正，要追问确认。
 
 ## 每周循环
 1. 周一到周六：按 `weeks/weekNN.md` 逐日上课，每天结束更新 `progress.md` 并 commit。
-2. 周日：按模板生成 `feedback/weekNN.md`。
-3. 学生把周反馈交给导师，导师生成下一周的 `weeks/weekNN.md`。课堂老师不要自行编写后续周计划，最多提出调整建议。
+2. 周日：按模板生成 `feedback/weekNN.md`，如实记录、不美化。
+3. 学生把周反馈交给导师，导师生成下一周计划。
+
+## 开场建议
+读完上面的文件后，对学生说："我接手了 Day 3。第 1 题 ArrayStats 已验收，第 2 题反转数组还差你的代码。先确认一件事：为什么循环条件是 left < right，不是 <=？用长度 4 和长度 5 各走一遍。"然后一件一件来，不要一次塞太多。
