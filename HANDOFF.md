@@ -1,96 +1,39 @@
-# HANDOFF：交接说明（新会话请先读这个文件）
+# HANDOFF：授课断点与接续状态
 
-最近更新：2026-11-08。上一任课堂老师：Sonnet 5.5。接手：gpt-6.1-sol（课堂老师）、gpt-astra（导师）。
+最近更新：2026-11-26 20:36（D4 课后由 Gemini 4 Hydrogen 更新）。
+执行计划以 `plan-to-2027-02-01.md`（2026-11-24 修订版及二次补遗）为最高优先级；当前处于**期末段（2026-11-25 ～ 12-01，每日上限 2h）**。
 
-## 这是什么
-一个 100 天学习计划仓库。学生从"只会 Java 基础语法"开始，学到 Java 后端 + AI Agent，主项目是 CourtHub（校园场馆预约平台 + AI 预约助手）。
+## 当前断点：D4 已完成核心代码与 Lab0-2，准备进入 D5
 
-## 两个角色
-- 课堂老师（gpt-6.1-sol）：按 `weeks/weekNN.md` 逐日带学生做任务，结对编程导师，不是代做器。每天更新 `progress.md`，每周日生成 `feedback/weekNN.md`。
-- 导师（gpt-astra）：制定计划，读学生的周反馈后生成下一周的 `weeks/weekNN.md`。课堂老师不要自行编写后续周计划，最多提出调整建议。
+### 今日完成（2026-11-26，D4，2h）
+1. **D3 二分查找闭卷收口**：
+   - `labs/week01/day03/src/BinarySearch.java` 已改为 `int mid = left + (right - left) / 2;`，并修正 `if (arr == null)` 放到 `arr.length - 1` 之前；本机 JDK 21 编译运行输出 `3, -1, 0, 4, 0, -1` 通过。
+   - 学生已掌握时间复杂度 $O(\log n)$ 与辅助空间复杂度 $O(1)$ 的区分。
+2. **每日算法（力扣中国站 Hot 100）**：
+   - **LC 1. 两数之和** 暴力双层循环版 AC（学生上传截图：66/66 用例通过，55 ms，46.22 MB），能讲清 `j = i + 1` 防同下标复用的原因与 $O(n^2)$ / $O(1)$ 复杂度。下周学 `HashMap` 后需回来升级 $O(n)$。
+3. **CourtHub 控制台项目开工（`projects/courthub/`）**：
+   - 已创建 IDEA 普通 Java 项目（JDK 21 Temurin，未引 Maven，包 `com.courthub`）。
+   - `src/com/courthub/Court.java`：封装 `id`、`name`、`type`、`openHour`、`closeHour`，`static int nextId = 1` 自动分配 `id`，4 参/2 参构造器重载（`this(name, type, 8, 22)`），`id` 只留 `getId()`，`toString()` 含 `id`。
+   - `src/com/courthub/User.java`：独立变式（`studentId`、`name`、全参构造器、`getStudentId()`、`name` 读写、`toString()`）；初版漏写构造器体已自查补全。
+   - `src/com/courthub/Main.java`：创建 5 个 `Court` 与 3 个 `User` 并打印，本机 JDK 21 编译运行验证通过。
+4. **`Lab0-2` 栈与堆内存实验**：
+   - 已落盘 `labs/evidence/lab00-memory.md`。学生初测误以为 `Court d = c1;` 会在堆中建第二个对象，实测 `"新羽毛球馆"` 与 `true` 后已纠偏，并在新变式 `d = new Court(...)` 上答对。
+5. **课尾自测 3 题（2.5/3）**：
+   - 构造器不能被子类继承（对）、`new` 后引用分离变式（对）、`static` vs 实例变量概念对，但口头措辞把「每个对象各有一份」说成「各个类/方法」，已当场纠偏。
 
-## 阅读顺序
-1. `CLAUDE.md`：课堂规则，必须遵守。文件名沿用旧名，对任何模型都有效。
-2. `plan.md`：100 天总大纲、业务不变量、八股日历、周通过门槛
-3. `weeks/week01.md`：本周逐日任务（week02、week03 是预排版，会按周反馈调整）
-4. `progress.md`：已完成到哪一天
-5. `templates/weekly-feedback.md`：周反馈模板
+## 下节从哪接（D5 + 遗留清理）
+1. **开场 5 分钟闭卷抽查**：
+   - 让学生再复述一遍「`static` 变量 vs 实例变量（每个**对象**一份，不是每个类/方法）」。
+   - 让其用自己的话补全 `bagu/java基础/int溢出.md` 旧题订正（具体数字 `2_147_483_647 + 1 = -2_147_483_648` 与二分 `(left+right)/2` 例子）并新增 1 张 D4 八股卡（`static` 与栈堆引用），别攒成大债。
+2. **每日算法**：
+   - 闭卷重写 1 道旧题（优先检查 D3 基本冒泡或 LC 1 暴力）+ 1 道 Hot 100 新题（推荐 **LC 283. 移动零** 或 **LC 217/数组双指针基础题**，避开尚未学的 HashMap/链表重依赖题，或先用数组双指针巩固）。
+3. **主线进入 D5（`weeks/week01.md`）**：
+   - `TimeSlot`（`date` String、`startHour`、`endHour`）
+   - 接口 `PricingStrategy` 与 3 个实现（`StudentPricing`、`OutsiderPricing`、`PeakPricing`）+ `PriceCalculator`（体会多态）
+   - 抽象类 `Person`（让 `User` 继承），对比接口与抽象类用途。
 
-## 必须遵守的约束（摘自 CLAUDE.md，细节以原文为准）
-- 第 1～3 周不替学生写代码，只讲解、出题、Review。例外：`pom.xml`，以及 Lab0-1 的 `BugHunt.java`（已用完）。
-- 证据纪律：不伪造运行结果、测试结果。没运行就写"未运行"。Lab 证据文件放 `labs/evidence/labXX-名称.md`，五段：预测 / 实际现象 / 证据 / 原因 / 结论。
-- 先预测，再运行：凡是实验，先让学生写下"我预测会发生什么"。
-- 三级提示：L1 只指方向，L2 给伪代码或关键 API，L3 才给代码，并且要学生手敲、逐行解释。
-- Review 顺序：bug > 边界条件 > 线程安全 > 可读性。告诉学生改哪里、为什么，不直接替他改。
-- 时间：周一到周五每天 2.5h，周末每天 5h。超时就停在可提交的点，剩余记入 `progress.md`。
-- 每天结束：2 道自测题（追问 1 层）、学生写 2 张八股卡片到 `bagu/主题/题目.md`（用自己的话，老师只指出错误）、提醒 `git commit`（Conventional Commits）、`progress.md` 追加一行。
-- 回复用中文，语气直接简短，不用感叹号和破折号。
-
-## 环境
-- 仓库：`D:\claude_workzone\100days`，GitHub：https://github.com/mojoel/courthub-100days （Public），分支 `main`
-- JDK 21（Temurin 21.0.12.1），项目一律用 21。JDK 17 仍在 `D:\dev\jdk17`，学生想删但没删。
-- IntelliJ IDEA 2026.1 解压版：`D:\IDEA\idea-2026.1.win\bin\idea64.exe`
-- Git 2.47.1，`user.name=mojoel`。新模型提交时用自己的署名，不要沿用旧模型的 Co-Authored-By 行。
-- 包名约定：`com.courthub`，实验代码 `com.courthub.labs`（目前代码还是默认包，没用到）
-- Day 3 代码是一个 IDEA 项目：`labs/week01/day03/`，源码在 `src/`，没有 Maven，用 IDEA 直接 Run。
-
-## 进度（以 `progress.md` 为准）
-- 计划开始日 2026-10-26，学生实际从 2026-11-03 开始上 D1，日期顺延，周与日历周不对齐。
-- D1（11/3）完成，提交 `ea0b3e2`。D2（11/4）完成，提交 `07c99e4`，已 push。
-- D3 进行中，未提交。
-
-### D1、D2 遗留
-- `Grade.main` 只测了 `toGradeArrow`，传统版 `toGrade` 没有在 `main` 里测。
-- `bagu/java基础/int溢出.md` 的"（待补充）"已删，现在只有一句"溢出不报错"，内容偏薄，工作区有未提交修改。老师可以追问一句：为什么不报错？怎么检测溢出？（D2 第 5 题用了 `long` 检测。）
-- 摸底暴露的薄弱点：手动追踪循环和分支、自增/取模/强转、编译期错误与运行时异常的区别。
-
-## D3 现状（数组与"算法感"）
-任务在 `weeks/week01.md` 的 D3 一节，代码放 `labs/week01/day03/src/`，共 6 题：
-1. 数组最大、最小、平均值（`ArrayStats.java`）
-2. 双指针原地反转数组
-3. 冒泡排序 + 一趟没交换提前结束
-4. 二分查找：while 版 + 递归版
-5. 统计字符串中每个字母出现次数，`int[26]`
-6. 两数之和暴力解，感受 O(n²)
-
-重点：数组默认值、越界异常、二维数组、`Arrays.toString` / `Arrays.sort`。
-D3 自测题：二分查找为什么要求有序？冒泡排序的时间复杂度？
-
-### 第 1 题：已验收
-- `getMax`、`getMin`、`getAverage` 已完成。`null` 抛 `NullPointerException("Array is null")`，空数组抛 `IllegalArgumentException("Array is empty")`。`getAverage` 用 `long sum` 和 `(double) sum / arr.length`。
-- 老师看过学生的运行截图，输出为 `-3`、`5`、`1`、`5.0`、`1.5`，`null` 和空数组两个异常用例各自单独运行，异常类型和消息都对。老师没有自己运行过代码。
-- 学生没有在运行前写预测，事后才说"我预测结果也是这个"。后续要坚持预测在前，哪怕只是一行注释。
-- 小遗漏：`getMin` 只测了 `{1, 2}`，单元素 `{5}` 没测。三个方法的异常消息相同，可以建议加方法名，不强求。
-
-### 第 2 题：进行中，学生还没写代码
-学生已经讨论到的结论：
-- 长度 4 交换 2 次。长度 5 起初答 3 次，后来自己推出两个指针都走到下标 2，应为 2 次。
-- 循环条件：学生说"走到一起或交错就停"，但据此得出用 `<=`，这是错的。该停的条件是 `left >= right`，所以循环条件是 `left < right`。老师已纠正，学生尚未回应，需要确认他真的理解（让他用长度 4 和 5 的轨迹自己代入一遍）。
-- 空数组：学生判断不算异常，但说"return null"。方法应是 `void`，只能 `return;`，而且空数组时 `left=0`、`right=-1`，循环自然不进，可以什么都不写。
-- `null` 怎么处理：学生还没选。让他在抛 `NullPointerException` 和静默返回之间选一个，并用一句话说明理由。
-
-下一步：学生写 `reverse(int[] arr)`，运行前先写下对 `{1,2,3,4,5}`、`{1,2,3,4}`、`{1}`、`new int[0]` 的预测，用 `Arrays.toString` 打印。老师 review，不直接改。
-
-### D3 其余待办
-- 第 3～6 题按顺序做。
-- 数组引用传递实验：学生之前做过（`change(a)` 里 `arr[0] = 99` 会影响调用方，`arr = new int[]{7, 8}` 不会），结论是"Java 只有值传递，引用类型传的是引用的副本"。但 `Main.java` 现在是 IDEA 默认模板（`Hello and welcome!` 循环），实验代码已不在，证据文件 `labs/evidence/` 下也没有对应记录。要么让学生重做并按五段式写证据，要么在 `progress.md` 里如实写"未留存"。不要凭记忆补写运行结果。
-- 收尾：自测题 2 道、八股卡片 2 张、`progress.md` 追加 D3、commit（例如 `feat(lab): complete day 3 array exercises`）、push。
-- 提交前 `git status`：`labs/week01/day03/` 现在是未跟踪状态，里面有自己的 `.gitignore`，应该盖住 `.idea/`、`out/`、`*.iml`，提交前确认一次。之前提到的 `src/img.png` 目前不在 `src/` 里。
-
-## 未决问题（需要学生或导师定）
-- 今天（2026-11-08）是周日，`CLAUDE.md` 规定周日生成周反馈。但学生只上到 D3，第 1 周按天数还没结束。建议由导师和学生决定：按天数（D7 完成后）出周反馈，还是按日历出一份进度版。
-- 上面的周通过门槛见 `weeks/week01.md` 末尾，D7 前要对照。
-
-## 学生情况（供调整教法）
-- 大三，只会 Java 基础语法，摸底 4.5 / 15。
-- 卡住时常说"不太懂"。有效做法：给两条具体轨迹，让他自己代入对比（例如指针在长度 4 和 5 时分别停在哪），比抽象解释有效。
-- 容易把"停止条件"和"继续条件"弄反，出现差一错误，需要多做手动追踪。
-- 会在老师提示后修正答案，但不总是主动回应纠正，要追问确认。
-
-## 每周循环
-1. 周一到周六：按 `weeks/weekNN.md` 逐日上课，每天结束更新 `progress.md` 并 commit。
-2. 周日：按模板生成 `feedback/weekNN.md`，如实记录、不美化。
-3. 学生把周反馈交给导师，导师生成下一周计划。
-
-## 开场建议
-读完上面的文件后，对学生说："我接手了 Day 3。第 1 题 ArrayStats 已验收，第 2 题反转数组还差你的代码。先确认一件事：为什么循环条件是 left < right，不是 <=？用长度 4 和长度 5 各走一遍。"然后一件一件来，不要一次塞太多。
+## 未决事项与待复审范围
+- **D3 遗留未动项**：冒泡排序「一趟没交换就提前结束」优化继续推迟；基本版冒泡仍属「提示下完成」，待闭卷重写验收。
+- **八股卡欠账**：`bagu/java基础/int溢出.md` 旧题订正未完成；D4 八股卡尚未落盘。
+- **Git 状态**：仓库目前有较多历史未提交修改及今日新建文件（`projects/courthub/`、`labs/evidence/lab00-memory.md`、`labs/week01/day03/src/BinarySearch.java`、`progress.md`、`HANDOFF.md`），需与学生确认后整理 commit。
+- **本周 Astra 交叉复审预留范围**：本学习周最后一天提醒学生提交 `labs/week01/day03/src/BinarySearch.java` 及 `projects/courthub/src/com/courthub/*.java` 给 Astra 复审，报告先回传教师过滤误报。

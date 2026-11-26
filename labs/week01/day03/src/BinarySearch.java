@@ -1,9 +1,12 @@
 public class BinarySearch {
     public static int binarySearch(int[] arr, int target){
+        if(arr == null){
+            return -1;
+        }
         int left = 0;
         int right = arr.length - 1;
         while (left <= right){
-            int mid = (left + right) / 2;
+            int mid = left + (right-left) / 2;
             if (target == arr[mid]){
                 return mid;
             }
