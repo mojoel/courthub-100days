@@ -1,15 +1,11 @@
 package com.courthub;
 
-public class User {
+public class User extends Person {
     private String studentId;
-    private String name;
-    public User(String studentId, String name) {
-        this.studentId = studentId;
-        this.name = name;
-    }
 
-    public String getName() {
-        return name;
+    public User(String studentId, String name) {
+        super(name);
+        this.studentId = studentId;
     }
 
     public String getStudentId() {
@@ -20,11 +16,12 @@ public class User {
     public String toString() {
         return "User{" +
                 "studentId='" + studentId + '\'' +
-                ", name='" + name + '\'' +
+                ", name='" + getName() + '\'' +
                 '}';
     }
-
-    public void setName(String name) {
-        this.name = name;
+    @Override
+    public String getRole() {
+        return "STUDENT";
     }
 }
+

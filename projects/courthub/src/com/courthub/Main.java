@@ -12,6 +12,10 @@ public class Main {
         User u2 = new User("2024002","荔枝");
         User u3 = new User("2024003","Max");
 
+        TimeSlot t1 = new TimeSlot("2026-11-28",17,19);
+
+        PriceCalculator p1 = new PriceCalculator();
+
         System.out.println(c1);
         System.out.println(c2);
         System.out.println(c3);
@@ -24,5 +28,9 @@ public class Main {
         d.setName("新羽毛球馆");
         System.out.println("c1.getName() = " + c1.getName());
         System.out.println(c1 == d);
+        System.out.println("学生价：" + p1.calculate(new StudentPricing(), t1));
+        System.out.println("校外价：" + p1.calculate(new OutsiderPricing(), t1));
+        System.out.println("高峰价：" + p1.calculate(new PeakPricing(), t1));
+        System.out.println("u1 角色：" + u1.getRole());
     }
 }
