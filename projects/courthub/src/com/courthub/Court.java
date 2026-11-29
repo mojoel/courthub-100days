@@ -4,10 +4,10 @@ public class Court {
     private static int nextId = 1;
     private int id;
     private String name;
-    private String type;
+    private CourtType type;
     private int openHour;
     private int closeHour;
-    public Court(String name, String type, int openHour, int closeHour)
+    public Court(String name, CourtType type, int openHour, int closeHour)
         {
         this.id = nextId++;
         this.name = name;
@@ -28,11 +28,11 @@ public class Court {
         this.name = name;
     }
 
-    public String getType() {
+    public CourtType getType() {
         return type;
     }
 
-    public void setType(String type) {
+    public void setType(CourtType type) {
         this.type = type;
     }
 
@@ -62,7 +62,7 @@ public class Court {
                 '}';
     }
 
-    public Court(String name, String type){
+    public Court(String name, CourtType type){
         this(name , type ,8 , 22 );
 
     }

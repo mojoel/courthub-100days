@@ -5,6 +5,9 @@ public class TimeSlot {
     private int startHour;
     private int endHour;
     public TimeSlot(String date, int startHour, int endHour) {
+        if(startHour < 0 || endHour > 24 || startHour >= endHour){
+            throw new BookingException("时段不合法");
+        }
         this.date = date;
         this.startHour = startHour;
         this.endHour = endHour;
@@ -20,6 +23,15 @@ public class TimeSlot {
     }
     public int getHours(){
         return endHour - startHour;
+    }
+    public boolean conflictsWith(TimeSlot other){
+        if (other == null) { return false; }
+        if(this.date.equals(other.date)){
+            if(this.startHour < other.endHour && this.endHour > other.startHour){
+                return true;
+            }
+        }
+        return false;
     }
     @Override
     public String toString() {

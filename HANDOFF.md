@@ -1,43 +1,42 @@
 # HANDOFF：授课断点与接续状态
 
-最近更新：2026-11-28 15:26（D5 课后加时补课通过后由 Gemini 4 Hydrogen 更新）。
+最近更新：2026-11-29 15:22（D6 上半段课后由 Gemini 4 Hydrogen 更新）。
 执行计划以 `plan-to-2027-02-01.md`（2026-11-24 修订版 + 11-27 三/四次修订）为最高优先级；当前处于**期末段（2026-11-25 ～ 12-01，每日上限 2h）**。
 协作规则按 2026-11-28 修订版：概念讲解与日常答疑全部由 Hydrogen 自己换角度讲透，不外派。
 课后固定动作补充（2026-11-28 学生拍板）：每节课后同步在 `C:\Users\zanliz\Documents\Obsidian Vault\CourtHub-Java冲刺\` 生成结合真实教学互动与卡点的图文 Obsidian 笔记；以后调用 Codex Astra 固定使用 `high` 推理等级。
 
-## 当前断点：D5 已完整过关（含补课自测 2/2），下节直接进 D6 + 闭卷重写 `LC 283`
+## 当前断点：D6 上半段完成（语法坑/枚举/异常/TimeSlot 冲突判断），下节接 `Booking` 与 `BookingService`
 
-### 今日完成（2026-11-28，D5，2.3h 含 15 分钟当场补课）
-1. **开场抽查与旧卡清理**：
-   - `bagu/java基础/int溢出.md` 已按学生自己的话补齐订正。
-   - 学生已准确复述 `static` 变量（全类 1 份）与实例变量（每个对象 1 份）及 `new` 创建堆对象，D4 概念抽查通过。
-2. **每日算法**：
-   - **闭卷重写**：D3 基本版冒泡排序核心逻辑与 $O(n^2)$ / $O(1)$ 复杂度闭卷过关（仅剩 `void` 与 `return arr;` 冲突提醒修正）。
-   - **新题（力扣 Hot 100）**：**LC 283. 移动零** 双指针 AC（75/75，2 ms），学生能讲清 `slow++` 放在 `if (nums[i] != 0)` 里的原因与 $O(n)$ / $O(1)$ 复杂度；因本次用了 L3 骨架示范，需下节闭卷重写巩固。
-3. **CourtHub D5 全部代码完成并本机实跑通过**（`projects/courthub/src/com/courthub/`）：
-   - `TimeSlot.java`：独立完成（`date`、`startHour`、`endHour`、构造器、getter、`getHours()`、`toString()`）。
-   - `PricingStrategy.java` 接口 + `StudentPricing.java` + `OutsiderPricing.java` + `PeakPricing.java`（修复 `<=` 多算 1 小时和漏 `else` 的 Bug）+ `PriceCalculator.java`。
-   - `Person.java` 抽象类（修复 `getRole()` 误加 `{}`）+ `User.java` 继承 `Person`（`super(name)`、`getRole()`、修复早闭合 `}`）。
-   - `Main.java` 运行实测输出：`学生价：0.0`、`校外价：60.0`、`高峰价：75.0`、`u1 角色：STUDENT`。
-4. **当场补课 + 课尾自测重测通过（2/2）**：
-   - 学生主动要求当场补课搞懂，教师用 `Person` vs `PricingStrategy` 代码对照、`PriceCalculator` 统一折扣例子及方法传参隐式赋值（`PricingStrategy strategy = new PeakPricing()`）讲透后，学生准确答出：
-     - 抽象类与接口的区别（抽象类可有普通成员变量、构造器、带方法体方法、单继承；接口定规则、可多实现；工程术语微调为「成员变量 / 普通方法 / 契约」）
-     - 多态成立的三个条件（继承/实现、方法重写、父类/接口变量指向子类对象）。
+### 今日完成（2026-11-29，D6 上半段，2h）
+1. **开场闭卷巩固**：
+   - D5 两问（抽象类 vs 接口、多态三条件）闭卷答对；`LC 283` 闭卷默写核心逻辑通过（仅修正 `nums.[i]` 与缺 `}` 笔误），正式记为掌握。
+2. **每日算法（力扣 Hot 100）**：
+   - **LC 121. 买卖股票的最佳时机**：学生独立写出最优单层循环解法 AC（213/213，1 ms 击败 100.00%）。突破重要误区：「每次变量都会变不等于空间 $O(n)$」——时间看循环步数、空间看同时占多少个内存盒子，因此是 $O(n)$ 时间 / $O(1)$ 空间。
+3. **D6 语法与高频坑（`labs/week01/day06/src/Demo.java`）**：
+   - 先预测（`false, false, true, false, true`）后实跑（`true, false, true, false, true`），掌握 `Integer.valueOf` 在 `[-128, 127]` 的缓存池与 `StringBuilder` 拼接原理，明确基本类型（`int`/`double`）不能点 `.equals()`、引用类型比值用 `.equals()`。
+4. **CourtHub 枚举、异常与冲突检测落地（`projects/courthub/src/com/courthub/`）**：
+   - 新建 `CourtType.java`（含 `BADMINTON`、`BASKETBALL`、`TABLE_TENNIS`、`FOOTBALL`、`TENNIS`）与 `BookingStatus.java`（`BOOKED`、`CANCELLED`），升级 `Court.java` 与 `Main.java` 替换 `String type`。
+   - 新建 `BookingException.java`（`extends RuntimeException`，理解 `super(message)` 交给父类再用 `getMessage()` 取出）与 `try/catch/finally` 执行流。
+   - 更新 `TimeSlot.java`：构造器拦截非法时段（`<0` / `>24` / `start>=end`）抛 `BookingException`；新增 `conflictsWith(TimeSlot other)`（先 `equals` 判同天，再 `start < other.end && end > other.start`）。
+   - `Main.java` 引入 `ArrayList<Court>` 与增强 `for`，本机实跑输出全部通过。
+5. **课尾自测 3 题（2.5/3）**：
+   - 第 2 题（`finally`、`super(message)`）全对；第 3 题冲突公式全对，并用 `[10, 12)` vs `[14, 16)` 反例讲透为何必须 `&&`；第 1 题误将引用类型比值答成 `==`，已当场纠偏。
 
-## 下节从哪接（D6 + 算法 + 周末复审）
-1. **开场 5–10 分钟**：
-   - 闭卷重写 `LC 283. 移动零`（巩固到独立默写级）。
-   - 补齐 1–2 张 D4/D5 八股卡到 `bagu/`（`接口 vs 抽象类`、`多态三条件`或 `static vs 实例变量`）。
-2. **每日算法新题（约 20 分钟）**：
-   - 推荐 **LC 121. 买卖股票的最佳时机** 或 **LC 53. 最大子数组和**（Hot 100 单层循环题，不提前引入尚未学的 HashMap/链表）。
-3. **主线进入 D6（`weeks/week01.md` L70–80，按期末段 2h 上限拆步）**：
-   - 先讲 String / `StringBuilder` / 包装类 `Integer` 127 vs 128 缓存坑 / `==` vs `equals`（先预测再运行），再进枚举 `CourtType` / `BookingStatus` 与自定义异常 `BookingException extends RuntimeException`；`BookingService` 区间冲突与控制台主循环视剩余时间稳步推进或留到下一节，不硬塞超时。
-4. **周日收尾动作（若下节为 11-29 周日）**：
-   - 提醒并通过 `antigravity-codex-monitor` 外派 **Astra** 复审本周代码，教师过滤误报后转学生；按模板生成 `feedback/week01.md`。
+## 下节从哪接（D6 收尾 + Week 1 收周，期末段仍 2h 上限）
+1. **开场 5 分钟抽查与八股补卡**：
+   - 闭卷抽查 1 句：`Integer`/`String` 比值用什么？（`.equals()`，不能再用 `==`！）
+   - 安排补 1–2 张 `bagu/` 卡（`Integer 127/128 与 == vs equals` 或 `抽象类 vs 接口`）。
+2. **每日算法（约 25 分钟）**：
+   - 闭卷重写 `LC 121`（5 分钟确认不依赖提示仍能一次过编译）+ 1 道 Hot 100 新题（推荐 **LC 53. 最大子数组和** 或 **LC 169. 多数元素**）。
+3. **完成 D6 后半段：CourtHub `v0.1` 核心业务（约 70 分钟）**：
+   - 新建 `Booking.java`（含 `id`、`Court`、`User`、`TimeSlot`、`BookingStatus`、`price`）。
+   - 手写 `BookingService.java`（`ArrayList<Court>`、`ArrayList<Booking>`）：列场地、创建预约（检查场地存在、开放时间 `openHour <= start && end <= closeHour`、场地冲突、同一用户同时间段冲突、按角色计算价格）、取消预约（改 `BookingStatus.CANCELLED` 后释放时段）、查我的预约。
+   - 写 `Main` 控制台菜单或 6 场景演示（正常预约、场地冲突、用户冲突、取消后可再约、非法时段被拒、查看我的预约），并 `git tag v0.1`。
+4. **本周收尾动作（完成 v0.1 后执行）**：
+   - 外派 **Astra（`high` 推理等级）** 做 Week 1 代码交叉复审（先由主讲过滤误报），并生成 `feedback/week01.md`。
 
 ## 未决事项与待复审范围
-- **待闭卷重写**：`LC 283. 移动零`（L3 示范后完成）。
-- **八股卡欠账**：D4/D5 新卡待落盘（`接口 vs 抽象类`、`static` 与引用）。
+- **待写八股卡**：D4/D5/D6 新卡尚未落盘 `bagu/`。
 - **D3 推迟项**：冒泡排序「一趟没交换就提前结束」优化继续推迟。
-- **本周 Astra 交叉复审代码范围**：`projects/courthub/src/com/courthub/*.java`（`Court`、`User`、`Person`、`TimeSlot`、`PricingStrategy`、`StudentPricing`、`OutsiderPricing`、`PeakPricing`、`PriceCalculator`、`Main`）。
-- **Git 状态**：D5 新增与修改代码及今日修订文档尚在工作区未 commit，待学生确认提交。
+- **待验收**：D6 剩余 `Booking`、`BookingService` 与 v0.1 六场景；下节收尾后一并触发 Week 1 Astra 交叉复审（范围：`projects/courthub/src/com/courthub/*.java` + `labs/week01/day06/src/Demo.java`）。
+- **Git 状态**：D6 新增与修改代码及记录尚在工作区未 commit，待学生确认提交。
