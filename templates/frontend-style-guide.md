@@ -1,5 +1,10 @@
 # 通用前端美学与多风格设计规范（Frontend Style Guide）
 
+> **升级同步说明（2026-12-06）**：本规范已升级为本机全局可用、多风格隔离且可持续增量迭代的技能体系 **`frontend-aesthetics`**，后续所有前端/UI 任务**以全局版为准**：
+> - 全局总入口：`C:\Users\zanliz\.gemini\config\skills\frontend-aesthetics\SKILL.md`
+> - 分风格档案：`C:\Users\zanliz\.gemini\config\skills\frontend-aesthetics\references\styles\`（`saas-minimal.md` / `editorial-landing.md` / `bento-gallery.md`）
+> - 全局规则：`C:\Users\zanliz\.gemini\config\rules\frontend-aesthetics-global.md`
+>
 > **定位与用途**：本规范沉淀自社区前端工程实践（Reddit `r/web_design` & `r/UI_Design` & `r/frontend`、V2EX、GitHub `shadcn/ui` & `Aceternity UI`、Codrops / CodePen）、经典设计理论（*Refactoring UI*、*Laws of UX*）与 `diagram-design` 编辑风体系，作为本团队所有 Web 前端页面、管理后台、展示官网与交互原型的**长期强制基准**。每次编写前端代码前必须先选定「主风格档案」并严格引用本规范的 CSS Token 与红线。
 
 ---

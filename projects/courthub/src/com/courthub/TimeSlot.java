@@ -5,6 +5,9 @@ public class TimeSlot {
     private int startHour;
     private int endHour;
     public TimeSlot(String date, int startHour, int endHour) {
+        if (date == null || date.isBlank()) {
+            throw new BookingException("日期不能为空");
+        }
         if(startHour < 0 || endHour > 24 || startHour >= endHour){
             throw new BookingException("时段不合法");
         }

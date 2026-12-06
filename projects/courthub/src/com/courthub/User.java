@@ -5,6 +5,9 @@ public class User extends Person {
 
     public User(String studentId, String name) {
         super(name);
+        if (studentId == null || studentId.isBlank()) {
+            throw new BookingException("学号不能为空");
+        }
         this.studentId = studentId;
     }
 
