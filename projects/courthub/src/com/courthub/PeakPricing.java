@@ -1,3 +1,4 @@
+// 高峰计价规则：18:00-22:00 按1.5倍计费（main分支）
 package com.courthub;
 
 public class PeakPricing implements PricingStrategy {
