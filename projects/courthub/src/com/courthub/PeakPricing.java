@@ -1,3 +1,4 @@
+// 高峰计价规则：18点后加价50%（feature分支）
 package com.courthub;
 
 public class PeakPricing implements PricingStrategy {
