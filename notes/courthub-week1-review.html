@@ -1,0 +1,2124 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="saas-light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>CourtHub Week 1 源码与类关系工作台（16 类全量离线版）</title>
+  <style>
+    :root {
+      /* 100% 离线系统字体栈（无外链 Google Fonts / 无任何 CDN） */
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+      --font-mono: ui-monospace, 'Cascadia Code', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+
+      /* 公共字号与间距 Token（frontend-style-guide） */
+      --text-xs:   0.75rem;   /* 12px */
+      --text-sm:   0.875rem;  /* 14px */
+      --text-base: 0.9375rem; /* 15px 手机/桌面均衡阅读 */
+      --text-lg:   1.0625rem; /* 17px */
+      --text-xl:   1.25rem;   /* 20px */
+      --text-2xl:  1.5rem;    /* 24px */
+
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-6: 24px;
+      --space-8: 32px;
+
+      --radius-sm:   6px;
+      --radius-md:   10px;
+      --radius-pill: 9999px;
+
+      --duration-instant: 120ms;
+      --duration-fast:    180ms;
+      --ease-out:         cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-tactile:     cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    /* 唯一主风格档案：saas-minimal (saas-light 亮色工程工作台) */
+    [data-theme="saas-light"] {
+      --bg-canvas:     #F6F8FA;
+      --bg-surface:    #FFFFFF;
+      --bg-subtle:     #EEF2F6;
+      --text-primary:  #142130;
+      --text-secondary:#4A5B6D;
+      --text-muted:    #5B6C7E;
+      --border-subtle: rgba(20, 33, 48, 0.09);
+      --border-strong: rgba(20, 33, 48, 0.18);
+      --accent:        #00685F;
+      --accent-fg:     #FFFFFF;
+      --accent-hover:  #00524B;
+      --accent-tint:   rgba(0, 104, 95, 0.09);
+      --danger:        #B43B27;
+      --danger-tint:   rgba(180, 59, 39, 0.09);
+      --warning:       #9A5B13;
+      --warning-tint:  rgba(154, 91, 19, 0.10);
+      --info:          #245096;
+      --info-tint:     rgba(36, 80, 150, 0.09);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.55;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      overflow-x: clip;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    /* 桌面两栏工作台（固定 240px 左侧栏 + 主内容区） */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 244px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    /* 左侧边栏（桌面固定，手机 < 960px 自动隐藏） */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      padding: var(--space-4);
+      gap: var(--space-4);
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: var(--space-2) var(--space-2) var(--space-3);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .brand-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: var(--radius-sm);
+      background: var(--accent);
+      color: var(--accent-fg);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-size: var(--text-sm);
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    .brand-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .side-group-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0 var(--space-2);
+      margin-bottom: 6px;
+    }
+
+    .side-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .side-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      width: 100%;
+      min-height: 36px;
+      padding: 6px 10px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color var(--duration-fast) var(--ease-out),
+                  color var(--duration-fast) var(--ease-out),
+                  border-color var(--duration-fast) var(--ease-out);
+    }
+
+    .side-item:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .side-item.is-active {
+      background: var(--accent-tint);
+      color: var(--accent);
+      border-color: rgba(0, 104, 95, 0.22);
+      font-weight: 600;
+    }
+
+    .side-item:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .side-class-btn {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      min-height: 32px;
+      padding: 4px 10px;
+    }
+
+    .count-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .side-item.is-active .count-pill {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+
+    /* 右侧主工作台 */
+    .workspace {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 顶部粘性上下文栏 */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: var(--space-2) var(--space-6);
+    }
+
+    .topbar-row {
+      max-width: 1180px;
+      margin-inline: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      min-height: 44px;
+    }
+
+    .mobile-brand {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: var(--text-sm);
+      color: var(--text-primary);
+    }
+
+    .view-tabs {
+      display: inline-flex;
+      gap: 4px;
+      padding: 3px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+    }
+
+    .tab-btn {
+      min-height: 36px;
+      padding: 0 14px;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: var(--text-sm);
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color var(--duration-fast) var(--ease-out),
+                  color var(--duration-fast) var(--ease-out),
+                  transform var(--duration-instant) var(--ease-tactile);
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .tab-btn.is-active {
+      background: var(--bg-surface);
+      color: var(--accent);
+      border-color: var(--border-subtle);
+    }
+
+    .tab-btn:active {
+      transform: scale(0.98);
+    }
+
+    .tab-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Land-book 键盘优先搜索框（内嵌 / 快捷键提示） */
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 260px;
+      max-width: 100%;
+    }
+
+    .search-input {
+      width: 100%;
+      min-height: 38px;
+      padding: 0 38px 0 12px;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: var(--text-sm);
+      transition: border-color var(--duration-fast) var(--ease-out),
+                  background-color var(--duration-fast) var(--ease-out);
+    }
+
+    .search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .search-input:hover {
+      border-color: var(--border-strong);
+    }
+
+    .search-input:focus {
+      outline: none;
+      background: var(--bg-surface);
+      border-color: var(--accent);
+    }
+
+    .search-input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .kbd-hint {
+      position: absolute;
+      right: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 5px;
+      pointer-events: none;
+    }
+
+    /* 主内容区域 */
+    .main-content {
+      width: 100%;
+      max-width: 1180px;
+      margin-inline: auto;
+      padding: var(--space-6);
+      flex: 1;
+    }
+
+    .view-panel {
+      display: none;
+    }
+
+    .view-panel.is-active {
+      display: block;
+    }
+
+    /* Pinterest SaaS 4 格 KPI 顶栏（仅首卡实心强调色，其余纯白细边） */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-4);
+      margin-bottom: var(--space-6);
+    }
+
+    .kpi-card {
+      padding: var(--space-4) var(--space-4);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kpi-card.is-hero {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-fg);
+    }
+
+    .kpi-label {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      color: var(--text-secondary);
+      letter-spacing: 0.03em;
+    }
+
+    .kpi-card.is-hero .kpi-label {
+      color: rgba(255, 255, 255, 0.82);
+    }
+
+    .kpi-num {
+      font-family: var(--font-mono);
+      font-size: 1.65rem;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--text-primary);
+    }
+
+    .kpi-card.is-hero .kpi-num {
+      color: #FFFFFF;
+    }
+
+    .kpi-sub {
+      font-size: var(--text-xs);
+      color: var(--text-secondary);
+    }
+
+    .kpi-card.is-hero .kpi-sub {
+      color: rgba(255, 255, 255, 0.86);
+    }
+
+    /* 通用白卡面板（1px 细线、无厚重阴影） */
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      margin-bottom: var(--space-6);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      padding: var(--space-4) var(--space-6);
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+    }
+
+    .panel-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .panel-title {
+      margin: 2px 0 0;
+      font-size: var(--text-lg);
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .panel-hint {
+      font-size: var(--text-xs);
+      color: var(--text-secondary);
+    }
+
+    .panel-body {
+      padding: var(--space-6);
+    }
+
+    /* 按钮 8 态契约 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: var(--text-sm);
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color var(--duration-fast) var(--ease-out),
+                  border-color var(--duration-fast) var(--ease-out),
+                  color var(--duration-fast) var(--ease-out),
+                  transform var(--duration-instant) var(--ease-tactile);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--bg-subtle);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      border-color: var(--border-subtle);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    /* SVG 全景类关系图容器（局部滑动绝不撑破手机） */
+    .svg-scroll-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      background: var(--bg-canvas);
+      padding: var(--space-4);
+    }
+
+    .arch-svg {
+      display: block;
+      width: 100%;
+      min-width: 780px;
+      height: auto;
+    }
+
+    .svg-node {
+      cursor: pointer;
+    }
+
+    .svg-node rect.node-box {
+      transition: stroke 160ms ease, fill 160ms ease;
+    }
+
+    .svg-node:hover rect.node-box,
+    .svg-node:focus rect.node-box {
+      stroke: #00685F;
+      stroke-width: 2.2;
+    }
+
+    .svg-node:focus {
+      outline: none;
+    }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-4);
+      padding: var(--space-3) var(--space-6);
+      border-top: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      font-size: var(--text-xs);
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-line {
+      width: 22px;
+      height: 2px;
+      background: #4A5B6D;
+      display: inline-block;
+    }
+
+    .legend-line.is-dashed {
+      background: repeating-linear-gradient(to right, #245096 0, #245096 5px, transparent 5px, transparent 9px);
+    }
+
+    .legend-line.is-teal {
+      background: #00685F;
+    }
+
+    /* 6 步 createBooking 调用链 */
+    .flow-steps-bar {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: var(--space-2);
+      margin-bottom: var(--space-4);
+    }
+
+    .step-pill {
+      min-height: 44px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-canvas);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color var(--duration-fast) var(--ease-out),
+                  border-color var(--duration-fast) var(--ease-out),
+                  color var(--duration-fast) var(--ease-out);
+    }
+
+    .step-pill:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .step-pill.is-active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-fg);
+    }
+
+    .step-pill:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .flow-detail {
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      background: var(--bg-canvas);
+      padding: var(--space-4);
+    }
+
+    .flow-detail-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      padding-bottom: var(--space-3);
+      margin-bottom: var(--space-4);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .flow-detail-title {
+      margin: 0;
+      font-size: var(--text-base);
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .flow-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-4);
+    }
+
+    .flow-cell {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: var(--space-3) var(--space-4);
+    }
+
+    .flow-cell-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .flow-cell-text {
+      margin: 0;
+      font-size: var(--text-sm);
+      color: var(--text-primary);
+      line-height: 1.6;
+    }
+
+    .flow-cell.is-guard {
+      border-color: rgba(180, 59, 39, 0.25);
+      background: rgba(180, 59, 39, 0.03);
+    }
+
+    .flow-cell.is-guard .flow-cell-label {
+      color: var(--danger);
+    }
+
+    .flow-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      margin-top: var(--space-4);
+    }
+
+    /* 视图 2：Awwwards / Dribbble 风格筛选栏 + 快捷跳类条 */
+    .filter-well {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: var(--space-4);
+      margin-bottom: var(--space-4);
+    }
+
+    .layer-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+    }
+
+    .chip-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-canvas);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color var(--duration-fast) var(--ease-out),
+                  border-color var(--duration-fast) var(--ease-out),
+                  color var(--duration-fast) var(--ease-out);
+    }
+
+    .chip-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .chip-btn.is-active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-fg);
+    }
+
+    .chip-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* 已选筛选芯片行（Dribbble 模式） */
+    .active-filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-2);
+      margin-top: var(--space-3);
+      padding-top: var(--space-3);
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .active-filters.is-hidden {
+      display: none;
+    }
+
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--text-primary);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+    }
+
+    .filter-chip:hover {
+      border-color: var(--border-strong);
+    }
+
+    .clear-link {
+      background: none;
+      border: none;
+      padding: 4px 6px;
+      color: var(--accent);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    /* 横向快捷切类条（手机与桌面通用） */
+    .class-jump-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 4px 0 var(--space-2);
+      margin-bottom: var(--space-4);
+    }
+
+    .jump-pill {
+      flex-shrink: 0;
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color var(--duration-fast) var(--ease-out),
+                  background-color var(--duration-fast) var(--ease-out);
+    }
+
+    .jump-pill:hover {
+      border-color: var(--accent);
+      background: var(--accent-tint);
+      color: var(--accent);
+    }
+
+    .jump-pill:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* 类详情卡片 */
+    .class-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      margin-bottom: var(--space-4);
+      overflow: hidden;
+      scroll-margin-top: 84px;
+      transition: border-color var(--duration-fast) var(--ease-out);
+    }
+
+    .class-card.is-highlighted {
+      border-color: var(--accent);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    .class-card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      padding: var(--space-4) var(--space-6);
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+    }
+
+    .class-title-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .class-name {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: var(--text-lg);
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-teal { background: var(--accent-tint); color: var(--accent); }
+    .badge-info { background: var(--info-tint); color: var(--info); }
+    .badge-warn { background: var(--warning-tint); color: var(--warning); }
+    .badge-danger { background: var(--danger-tint); color: var(--danger); }
+    .badge-neutral { background: var(--bg-subtle); color: var(--text-secondary); }
+
+    .class-meta {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      color: var(--text-secondary);
+    }
+
+    .class-body {
+      padding: var(--space-4) var(--space-6) var(--space-6);
+    }
+
+    .role-text {
+      margin: 0 0 var(--space-4);
+      font-size: var(--text-base);
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .rel-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-3);
+      padding: var(--space-3) var(--space-4);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      background: var(--bg-canvas);
+      margin-bottom: var(--space-4);
+    }
+
+    .rel-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .rel-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .rel-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 2px 9px;
+      border-radius: 5px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--info);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .rel-link:hover {
+      border-color: var(--info);
+      background: var(--info-tint);
+    }
+
+    .rel-link:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .rel-none {
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+    }
+
+    .points-box {
+      padding: var(--space-3) var(--space-4);
+      border-left: 3px solid var(--accent);
+      background: rgba(0, 104, 95, 0.04);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      margin-bottom: var(--space-4);
+    }
+
+    .points-title {
+      font-size: var(--text-xs);
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .points-list {
+      margin: 0;
+      padding-left: 1.15rem;
+      font-size: var(--text-sm);
+      color: var(--text-primary);
+      line-height: 1.65;
+    }
+
+    .points-list li + li {
+      margin-top: 4px;
+    }
+
+    /* 源码块（行号 + 手机顺滑横向滚动 + 一键复制） */
+    .code-shell {
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: #FAFBFC;
+    }
+
+    .code-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      padding: 6px 12px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .code-filename {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      color: var(--text-secondary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .code-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .code-btn {
+      min-height: 30px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+
+    .code-btn.is-copied {
+      background: var(--accent-tint);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .code-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px 0;
+    }
+
+    .code-scroll.is-collapsed {
+      display: none;
+    }
+
+    .code-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.6;
+    }
+
+    .code-table td {
+      padding: 0;
+      vertical-align: top;
+    }
+
+    .code-ln {
+      width: 44px;
+      min-width: 44px;
+      padding: 0 10px 0 8px !important;
+      text-align: right;
+      color: var(--text-muted);
+      user-select: none;
+      -webkit-user-select: none;
+      border-right: 1px solid var(--border-subtle);
+    }
+
+    .code-line {
+      padding: 0 14px !important;
+      white-space: pre;
+      color: var(--text-primary);
+    }
+
+    /* 空状态（Empty 态契约） */
+    .empty-state {
+      text-align: center;
+      padding: var(--space-8) var(--space-4);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    .empty-state h3 {
+      margin: 0 0 8px;
+      font-size: var(--text-lg);
+      color: var(--text-primary);
+    }
+
+    .empty-state p {
+      margin: 0 0 var(--space-4);
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+    }
+
+    /* 视图 3：自查打卡清单 */
+    .progress-bar-wrap {
+      height: 8px;
+      background: var(--bg-subtle);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+      margin-top: var(--space-3);
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 220ms var(--ease-out);
+    }
+
+    .check-card {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-4);
+      padding: var(--space-4) var(--space-6);
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+    }
+
+    .check-card:last-child {
+      border-bottom: none;
+    }
+
+    .check-card.is-done {
+      background: rgba(0, 104, 95, 0.035);
+    }
+
+    .check-main {
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .check-title {
+      margin: 0 0 6px;
+      font-size: var(--text-base);
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .check-summary {
+      margin: 0 0 10px;
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .check-toggle {
+      min-width: 112px;
+      min-height: 44px;
+    }
+
+    .check-toggle.is-done {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-fg);
+    }
+
+    /* 手机端 (< 960px) 触控优先适配（375px–430px 零横向溢出） */
+    @media (max-width: 959px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        display: none;
+      }
+      .mobile-brand {
+        display: inline-flex;
+      }
+      .topbar {
+        padding: var(--space-2) var(--space-3);
+      }
+      .topbar-row {
+        flex-wrap: wrap;
+        gap: var(--space-2);
+      }
+      .view-tabs {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .tab-btn {
+        min-height: 44px;
+        padding: 0 6px;
+        font-size: 13px;
+      }
+      .search-box {
+        width: 100%;
+      }
+      .search-input {
+        min-height: 44px;
+      }
+      .kbd-hint {
+        display: none;
+      }
+      .main-content {
+        padding: var(--space-4) var(--space-3) var(--space-8);
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-2);
+      }
+      .panel-header,
+      .panel-body,
+      .class-card-head,
+      .class-body,
+      .check-card {
+        padding-inline: var(--space-4);
+      }
+      .flow-steps-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .flow-grid,
+      .rel-grid {
+        grid-template-columns: 1fr;
+      }
+      .chip-btn,
+      .jump-pill,
+      .btn {
+        min-height: 44px;
+      }
+      .code-btn {
+        min-height: 36px;
+      }
+      .rel-link {
+        min-height: 36px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 桌面左侧固定工作台导航（244px） -->
+    <aside class="sidebar" aria-label="CourtHub 类目录导航">
+      <div class="brand-box">
+        <span class="brand-dot" aria-hidden="true">CH</span>
+        <div>
+          <div class="brand-name">CourtHub Week 1</div>
+          <div class="brand-sub">16 classes · v0.1 + D7</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="side-group-title">工作台视图</div>
+        <div class="side-nav" id="sideViews">
+          <button type="button" class="side-item is-active" data-view-target="overview">
+            <span>① 类图与调用链</span>
+            <span class="count-pill tabular">6 步</span>
+          </button>
+          <button type="button" class="side-item" data-view-target="classes">
+            <span>② 16 类源码库</span>
+            <span class="count-pill tabular">16</span>
+          </button>
+          <button type="button" class="side-item" data-view-target="checklist">
+            <span>③ 周末自查打卡</span>
+            <span class="count-pill tabular" id="sideCheckCount">0/6</span>
+          </button>
+        </div>
+      </div>
+
+      <div style="flex: 1;">
+        <div class="side-group-title">按类名直达</div>
+        <div class="side-nav" id="sideClassList"></div>
+      </div>
+    </aside>
+
+    <!-- 主工作台 -->
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-row">
+          <div class="mobile-brand">
+            <span class="brand-dot" aria-hidden="true">CH</span>
+            <span>CourtHub W1 · 16 类工作台</span>
+          </div>
+
+          <div class="view-tabs" role="tablist" aria-label="切换视图">
+            <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-view-target="overview">① 类图与链路</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-view-target="classes">② 16 类源码</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-view-target="checklist">③ 自查打卡</button>
+          </div>
+
+          <div class="search-box">
+            <input type="search" id="globalSearch" class="search-input" placeholder="搜类名或知识点，如 isBlank / nextId" aria-label="搜索类名或知识点">
+            <span class="kbd-hint" aria-hidden="true">/</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <!-- 视图 1：全景类关系图 + createBooking 6 步调用链 -->
+        <section class="view-panel is-active" id="view-overview" aria-label="全景类关系图与调用链">
+          <!-- Pinterest SaaS 4 格 KPI 顶栏 -->
+          <div class="kpi-grid tabular">
+            <div class="kpi-card is-hero">
+              <span class="kpi-label">WEEK 1 CLASSES</span>
+              <span class="kpi-num">16</span>
+              <span class="kpi-sub">5 大分层 · 100% 硬盘真实源码</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">BOOKINGSERVICECHECK</span>
+              <span class="kpi-num">8 / 8</span>
+              <span class="kpi-sub">本机 JDK 21 实跑 PASS</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">SECURITY GATES</span>
+              <span class="kpi-num">4 道门</span>
+              <span class="kpi-sub">判空 · 找场 · 开放时间 · 冲突过滤</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">REVIEW CHECKLIST</span>
+              <span class="kpi-num" id="kpiCheckCount">0 / 6</span>
+              <span class="kpi-sub">核心机制周末自查进度</span>
+            </div>
+          </div>
+
+          <!-- 全景交互式 SVG 类关系图 -->
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-kicker">FIG 01 · ARCHITECTURE MAP</div>
+                <h1 class="panel-title">CourtHub 16 个类全景关系图（点击任意类框直达源码）</h1>
+              </div>
+              <span class="panel-hint">手机可左右滑动 · 键盘 Tab + Enter 同样可用</span>
+            </div>
+
+            <div class="svg-scroll-wrap">
+              <svg class="arch-svg" viewBox="0 0 980 548" role="img" aria-labelledby="arch-title arch-desc">
+                <title id="arch-title">CourtHub Week 1 16 类全景架构与依赖关系图</title>
+                <desc id="arch-desc">按入口与测试、核心调度、计价策略多态、领域实体与枚举异常四层展示 16 个类的继承、实现与调用关系。</desc>
+                <defs>
+                  <marker id="m-call" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 9 5 L 0 9 z" fill="#4A5B6D"/>
+                  </marker>
+                  <marker id="m-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 9 5 L 0 9 z" fill="#00685F"/>
+                  </marker>
+                  <marker id="m-extends" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="8" markerHeight="8" orient="auto">
+                    <path d="M 1 1 L 11 6 L 1 11 z" fill="#FFFFFF" stroke="#142130" stroke-width="1.5"/>
+                  </marker>
+                  <marker id="m-impl" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="8" markerHeight="8" orient="auto">
+                    <path d="M 1 1 L 11 6 L 1 11 z" fill="#FFFFFF" stroke="#245096" stroke-width="1.5"/>
+                  </marker>
+                </defs>
+
+                <!-- 4 个清晰分层泳道背景 -->
+                <rect x="8" y="8" width="964" height="92" rx="8" fill="#FFFFFF" stroke="#DCE3EA" stroke-width="1"/>
+                <text x="24" y="28" font-family="ui-monospace, Consolas, monospace" font-size="11" font-weight="700" fill="#4A5B6D">LAYER 1 · 入口与自动化验收（2）</text>
+
+                <rect x="8" y="112" width="964" height="104" rx="8" fill="#FFFFFF" stroke="#DCE3EA" stroke-width="1"/>
+                <text x="24" y="132" font-family="ui-monospace, Consolas, monospace" font-size="11" font-weight="700" fill="#00685F">LAYER 2 · 核心业务调度中枢（1）</text>
+
+                <rect x="8" y="228" width="964" height="136" rx="8" fill="#FFFFFF" stroke="#DCE3EA" stroke-width="1"/>
+                <text x="24" y="248" font-family="ui-monospace, Consolas, monospace" font-size="11" font-weight="700" fill="#245096">LAYER 3 · 计价策略与多态实现（5）</text>
+
+                <rect x="8" y="376" width="964" height="164" rx="8" fill="#FFFFFF" stroke="#DCE3EA" stroke-width="1"/>
+                <text x="24" y="396" font-family="ui-monospace, Consolas, monospace" font-size="11" font-weight="700" fill="#4A5B6D">LAYER 4 · 领域实体模型（5） + 枚举与异常（3）</text>
+
+                <!-- 正交连接线（先于节点绘制） -->
+                <!-- Main / BookingServiceCheck -> BookingService -->
+                <path d="M 332 88 L 332 106 L 456 106 L 456 142" fill="none" stroke="#4A5B6D" stroke-width="1.6" marker-end="url(#m-call)"/>
+                <path d="M 648 88 L 648 106 L 524 106 L 524 142" fill="none" stroke="#4A5B6D" stroke-width="1.6" marker-end="url(#m-call)"/>
+
+                <!-- BookingService -> PriceCalculator -->
+                <path d="M 364 176 L 164 176 L 164 260" fill="none" stroke="#00685F" stroke-width="1.8" marker-end="url(#m-teal)"/>
+                <!-- PriceCalculator -> PricingStrategy -->
+                <line x1="256" y1="286" x2="328" y2="286" stroke="#00685F" stroke-width="1.6" marker-end="url(#m-teal)"/>
+
+                <!-- 3 Pricing implementations -> PricingStrategy (dashed implements) -->
+                <path d="M 656 286 L 560 286" fill="none" stroke="#245096" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#m-impl)"/>
+                <path d="M 656 335 L 604 335 L 604 296 L 560 296" fill="none" stroke="#245096" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#m-impl)"/>
+                <path d="M 880 312 L 880 358 L 584 358 L 584 306 L 560 306" fill="none" stroke="#245096" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#m-impl)"/>
+
+                <!-- BookingService -> Domain Models (clean outer rails to Layer 4) -->
+                <path d="M 490 202 L 490 218 L 20 218 L 20 436 L 28 436" fill="none" stroke="#00685F" stroke-width="1.5" marker-end="url(#m-teal)"/>
+                <path d="M 616 176 L 960 176 L 960 369 L 574 369 L 574 406" fill="none" stroke="#00685F" stroke-width="1.5" marker-end="url(#m-teal)"/>
+
+                <!-- User extends Person -->
+                <line x1="188" y1="436" x2="216" y2="436" stroke="#142130" stroke-width="1.6" marker-end="url(#m-extends)"/>
+
+                <!-- Booking -> Court / TimeSlot / BookingStatus & Court -> CourtType -->
+                <line x1="512" y1="436" x2="484" y2="436" stroke="#4A5B6D" stroke-width="1.4" marker-end="url(#m-call)"/>
+                <line x1="636" y1="436" x2="664" y2="436" stroke="#4A5B6D" stroke-width="1.4" marker-end="url(#m-call)"/>
+                <line x1="574" y1="462" x2="574" y2="488" stroke="#4A5B6D" stroke-width="1.4" marker-end="url(#m-call)"/>
+                <line x1="422" y1="462" x2="422" y2="488" stroke="#4A5B6D" stroke-width="1.4" marker-end="url(#m-call)"/>
+
+                <!-- === LAYER 1 NODES === -->
+                <g class="svg-node" role="button" tabindex="0" data-class="Main">
+                  <rect class="node-box" x="236" y="38" width="192" height="50" rx="6" fill="#F6F8FA" stroke="#B8C5D1" stroke-width="1.2"/>
+                  <text x="332" y="59" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="13" font-weight="700" fill="#142130">Main</text>
+                  <text x="332" y="77" text-anchor="middle" font-family="system-ui, 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#4A5B6D">D4–D6 演示 + 6 大场景</text>
+                </g>
+
+                <g class="svg-node" role="button" tabindex="0" data-class="BookingServiceCheck">
+                  <rect class="node-box" x="536" y="38" width="224" height="50" rx="6" fill="#F6F8FA" stroke="#B8C5D1" stroke-width="1.2"/>
+                  <text x="648" y="59" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="13" font-weight="700" fill="#142130">BookingServiceCheck</text>
+                  <text x="648" y="77" text-anchor="middle" font-family="system-ui, 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#00685F">D7 手写 8 用例 · 8/8 PASS</text>
+                </g>
+
+                <!-- === LAYER 2 NODE (Focal) === -->
+                <g class="svg-node" role="button" tabindex="0" data-class="BookingService">
+                  <rect class="node-box" x="364" y="146" width="252" height="56" rx="6" fill="#EBF6F2" stroke="#00685F" stroke-width="1.8"/>
+                  <text x="490" y="169" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="14" font-weight="700" fill="#00685F">BookingService</text>
+                  <text x="490" y="189" text-anchor="middle" font-family="system-ui, 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#142130">4 道安检门 · 防御拷贝 · 取消释放</text>
+                </g>
+
+                <!-- === LAYER 3 NODES === -->
+                <g class="svg-node" role="button" tabindex="0" data-class="PriceCalculator">
+                  <rect class="node-box" x="64" y="262" width="192" height="52" rx="6" fill="#F6F8FA" stroke="#B8C5D1" stroke-width="1.2"/>
+                  <text x="160" y="284" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="13" font-weight="700" fill="#142130">PriceCalculator</text>
+                  <text x="160" y="302" text-anchor="middle" font-family="system-ui, 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#4A5B6D">计价总管 / 统一收银台</text>
+                </g>
+
+                <g class="svg-node" role="button" tabindex="0" data-class="PricingStrategy">
+                  <rect class="node-box" x="332" y="262" width="224" height="52" rx="6" fill="#EDF3FA" stroke="#245096" stroke-width="1.5"/>
+                  <text x="444" y="281" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="600" fill="#245096">«interface»</text>
+                  <text x="444" y="299" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="13" font-weight="700" fill="#142130">PricingStrategy</text>
+                </g>
+
+                <g class="svg-node" role="button" tabindex="0" data-class="StudentPricing">
+                  <rect class="node-box" x="656" y="260" width="136" height="52" rx="6" fill="#F6F8FA" stroke="#B8C5D1" stroke-width="1.2"/>
+                  <text x="724" y="282" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700" fill="#142130">StudentPricing</text>
+                  <text x="724" y="300" text-anchor="middle" font-family="system-ui, 'Microsoft YaHei', sans-serif" font-size="11" fill="#4A5B6D">学生 0 元</text>
+                </g>
+
+                <g class="svg-node" role="button" tabindex="0" data-class="OutsiderPricing">
+                  <rect class="node-box" x="808" y="260" width="144" height="52" rx="6" fill="#F6F8FA" stroke="#B8C5D1" stroke-width="1.2"/>
+                  <text x="880" y="282" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700" fill="#142130">OutsiderPricing</text>
+                  <text x="880" y="300" text-anchor="middle" font-family="system-ui, 'Microsoft YaHei', sans-serif" font-size="11" fill="#4A5B6D">校外 30元/h</text>
+                </g>
+
+                <g class="svg-node" role="button" tabindex="0" data-class="PeakPricing">
+                  <rect class="node-box" x="656" y="318" width="160" height="34" rx="6" fill="#FBF3EB" stroke="#9A5B13" stroke-width="1.2"/>
+                  <text x="736" y="340" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700" fill="#9A5B13">PeakPricing 18点45/h</text>
+                </g>
+
+                <!-- === LAYER 4 NODES === -->
+                <!-- Row 1: User -> Person | Court <- Booking -> TimeSlot -->
+                <g class="svg-node" role="button" tabindex="0" data-class="User">
+                  <rect class="node-box" x="32" y="410" width="156" height="52" rx="6" fill="#F6F8FA" stroke="#B8C5D1" stroke-width="1.2"/>
+                  <text x="110" y="432" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="13" font-weight="700" fill="#142130">User</text>
+                  <text x="110" y="450" text-anchor="middle" font-family="system-ui, 'Microsoft YaHei', sans-serif" font-size="11" fill="#00685F">isBlank() · STUDENT</text>
+                </g>
+
+                <g class="svg-node" role="button" tabindex="0" data-class="Person">
+                  <rect class="node-box" x="220" y="410" width="116" height="52" rx="6" fill="#EDF3FA" stroke="#245096" stroke-width="1.3"/>
+                  <text x="278" y="429" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="10.5" font-weight="600" fill="#245096">«abstract»</text>
+                  <text x="278" y="448" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="13" font-weight="700" fill="#142130">Person</text>
+                </g>
+
+                <g class="svg-node" role="button" tabindex="0" data-class="Court">
+                  <rect class="node-box" x="364" y="410" width="116" height="52" rx="6" fill="#F6F8FA" stroke="#B8C5D1" stroke-width="1.2"/>
+                  <text x="422" y="432" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="13" font-weight="700" fill="#142130">Court</text>
+                  <text x="422" y="450" text-anchor="middle" font-family="system-ui, 'Microsoft YaHei', sans-serif" font-size="11" fill="#4A5B6D">自增id · 8~22</text>
+                </g>
+
+                <g class="svg-node" role="button" tabindex="0" data-class="Booking">
+                  <rect class="node-box" x="512" y="410" width="124" height="52" rx="6" fill="#EBF6F2" stroke="#00685F" stroke-width="1.3"/>
+                  <text x="574" y="432" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="13" font-weight="700" fill="#00685F">Booking</text>
+                  <text x="574" y="450" text-anchor="middle" font-family="system-ui, 'Microsoft YaHei', sans-serif" font-size="11" fill="#142130">订单 · cancel()</text>
+                </g>
+
+                <g class="svg-node" role="button" tabindex="0" data-class="TimeSlot">
+                  <rect class="node-box" x="668" y="410" width="284" height="52" rx="6" fill="#F6F8FA" stroke="#B8C5D1" stroke-width="1.2"/>
+                  <text x="810" y="432" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="13" font-weight="700" fill="#142130">TimeSlot</text>
+                  <text x="810" y="450" text-anchor="middle" font-family="system-ui, 'Microsoft YaHei', sans-serif" font-size="11" fill="#00685F">isBlank() + conflictsWith 冲突公式</text>
+                </g>
+
+                <!-- Row 2: Enums & Exception -->
+                <g class="svg-node" role="button" tabindex="0" data-class="CourtType">
+                  <rect class="node-box" x="334" y="492" width="176" height="38" rx="6" fill="#F6F8FA" stroke="#93A8BE" stroke-width="1.2"/>
+                  <text x="422" y="516" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700" fill="#245096">«enum» CourtType</text>
+                </g>
+
+                <g class="svg-node" role="button" tabindex="0" data-class="BookingStatus">
+                  <rect class="node-box" x="524" y="492" width="184" height="38" rx="6" fill="#F6F8FA" stroke="#93A8BE" stroke-width="1.2"/>
+                  <text x="616" y="516" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700" fill="#245096">«enum» BookingStatus</text>
+                </g>
+
+                <g class="svg-node" role="button" tabindex="0" data-class="BookingException">
+                  <rect class="node-box" x="724" y="492" width="228" height="38" rx="6" fill="#FBEAE1" stroke="#B43B27" stroke-width="1.3"/>
+                  <text x="838" y="516" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700" fill="#B43B27">BookingException (全局异常)</text>
+                </g>
+              </svg>
+            </div>
+
+            <div class="legend-bar">
+              <span class="legend-item"><span class="legend-line is-teal"></span>核心业务调度调用</span>
+              <span class="legend-item"><span class="legend-line"></span>普通持有 / 依赖</span>
+              <span class="legend-item"><span class="legend-line is-dashed"></span>implements 接口实现</span>
+              <span class="legend-item">△ 实线空心三角：extends 类继承（User → Person）</span>
+            </div>
+          </div>
+
+          <!-- 交互式 createBooking 6 步调用链 -->
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-kicker">FIG 02 · REQUEST TRACE</div>
+                <h2 class="panel-title">一次 createBooking 预约如何穿过这些类？（6 步交互走查）</h2>
+              </div>
+              <span class="panel-hint tabular" id="flowStepLabel">STEP 1 / 6</span>
+            </div>
+
+            <div class="panel-body">
+              <div class="flow-steps-bar" id="flowStepsBar" role="tablist" aria-label="预约 6 步调用链"></div>
+
+              <div class="flow-detail" aria-live="polite">
+                <div class="flow-detail-head">
+                  <h3 class="flow-detail-title" id="flowTitle"></h3>
+                  <button type="button" class="btn btn-secondary" id="flowJumpBtn">直达该类源码 →</button>
+                </div>
+
+                <div class="flow-grid">
+                  <div class="flow-cell">
+                    <div class="flow-cell-label">调用类与方法 / 行号</div>
+                    <p class="flow-cell-text mono" id="flowMethod" style="font-size: 12.5px; margin-bottom: 6px;"></p>
+                    <p class="flow-cell-text" id="flowLineRef" style="font-size: 12px; color: var(--text-secondary);"></p>
+                  </div>
+                  <div class="flow-cell">
+                    <div class="flow-cell-label">传入什么 / 干了什么</div>
+                    <p class="flow-cell-text" id="flowAction"></p>
+                  </div>
+                  <div class="flow-cell is-guard">
+                    <div class="flow-cell-label">防什么错 / 拦截什么</div>
+                    <p class="flow-cell-text" id="flowGuard"></p>
+                  </div>
+                </div>
+
+                <div class="flow-footer">
+                  <button type="button" class="btn btn-secondary" id="flowPrev">← 上一步</button>
+                  <button type="button" class="btn btn-primary" id="flowNext">下一步 →</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 视图 2：16 个类全量源码与解读浏览器 -->
+        <section class="view-panel" id="view-classes" aria-label="16 个类全量源码与解读">
+          <div class="filter-well">
+            <div class="layer-chips" id="layerChips" role="group" aria-label="按分层筛选">
+              <button type="button" class="chip-btn is-active" data-layer="all">全部 <span class="tabular">16</span></button>
+              <button type="button" class="chip-btn" data-layer="entry">入口与测试 <span class="tabular">2</span></button>
+              <button type="button" class="chip-btn" data-layer="service">核心调度 <span class="tabular">1</span></button>
+              <button type="button" class="chip-btn" data-layer="pricing">策略多态 <span class="tabular">5</span></button>
+              <button type="button" class="chip-btn" data-layer="model">实体模型 <span class="tabular">5</span></button>
+              <button type="button" class="chip-btn" data-layer="enum_ex">枚举与异常 <span class="tabular">3</span></button>
+            </div>
+            <div class="active-filters is-hidden" id="activeFilters"></div>
+          </div>
+
+          <div class="class-jump-strip" id="classJumpStrip" aria-label="快捷跳转到类卡片"></div>
+
+          <div id="classCardList"></div>
+        </section>
+
+        <!-- 视图 3：周末梳理自查打卡清单 -->
+        <section class="view-panel" id="view-checklist" aria-label="Week 1 核心机制自查打卡">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-kicker">WEEK 1 SELF-CHECK</div>
+                <h2 class="panel-title">开写 Week 2 前必须理顺的 6 个核心机制（支持离线本地打卡）</h2>
+              </div>
+              <button type="button" class="btn btn-ghost" id="resetChecklistBtn">重置打卡</button>
+            </div>
+            <div class="panel-body" style="padding-bottom: var(--space-4);">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+                <span style="font-size: var(--text-sm); color: var(--text-secondary);">点击右侧按钮标记「已理顺」，进度将安全保存至本机浏览器（安卓离线直开兼容）。</span>
+                <strong class="mono tabular" id="checkProgressText" style="color: var(--accent);">0 / 6</strong>
+              </div>
+              <div class="progress-bar-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0" id="checkProgressBar">
+                <div class="progress-bar-fill" id="checkProgressFill"></div>
+              </div>
+            </div>
+            <div id="checklistBody"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var DATA = {"classes": [{"name": "Main", "file": "Main.java", "layer": "entry", "layerLabel": "入口与测试", "kind": "class", "day": "D4–D6", "role": "控制台总演示入口：从 D4 建对象、D5 多态试算、D6 冲突验证一路串到 v0.1 的 6 大业务验收场景。", "uses": ["Court", "CourtType", "User", "TimeSlot", "PriceCalculator", "StudentPricing", "OutsiderPricing", "PeakPricing", "BookingService", "Booking", "BookingException"], "usedBy": [], "points": ["Lab0-2 内存引用实证（L34-L37）：Court d = c1 只是复制了地址，改 d.setName(...) 后 c1 同步变化，c1 == d 为 true。", "多态传参藏等号（L40-L42）：p1.calculate(new PeakPricing(), t1) 在传参瞬间隐式完成了 PricingStrategy strategy = new PeakPricing()。", "D6 踩坑复盘：初版场景 6 漏写 System.out.println(...) 导致控制台无输出，补齐打印后 JDK 21 实跑退出码 0 交付 v0.1。"], "code": "package com.courthub;\n\nimport java.util.ArrayList;\n\npublic class Main {\n    public static void main(String[] args) {\n        // === D4：创建场地与用户对象（构造器重载与 static 自增 id） ===\n        Court c1 = new Court(\"羽毛球1号\", CourtType.BADMINTON);         // 走 2 参，默认 8-22 点\n        Court c2 = new Court(\"篮球场A\", CourtType.BASKETBALL, 9, 21); // 走 4 参，9-21 点\n        Court c3 = new Court(\"足球场A\",CourtType.FOOTBALL);\n        Court c4 = new Court(\"网球场B\",CourtType.TENNIS,9,21);\n        Court c5 = new Court(\"乒乓球2号\",CourtType.TABLE_TENNIS);\n\n        User u1 = new User(\"2024001\", \"紫涵\");\n        User u2 = new User(\"2024002\",\"荔枝\");\n        User u3 = new User(\"2024003\",\"Max\");\n\n        // === D5：TimeSlot、计价策略多态与 Person 继承 ===\n        TimeSlot t1 = new TimeSlot(\"2026-11-28\",17,19);\n\n        PriceCalculator p1 = new PriceCalculator();\n\n        // 打印 5 个场地与 3 个用户基本信息\n        System.out.println(c1);\n        System.out.println(c2);\n        System.out.println(c3);\n        System.out.println(c4);\n        System.out.println(c5);\n        System.out.println(u1);\n        System.out.println(u2);\n        System.out.println(u3);\n\n        // Lab0-2 内存引用验证：d 与 c1 指向堆中同一个对象\n        Court d = c1;\n        d.setName(\"新羽毛球馆\");\n        System.out.println(\"c1.getName() = \" + c1.getName());\n        System.out.println(c1 == d);\n\n        // 多态计价与角色验证\n        System.out.println(\"学生价：\" + p1.calculate(new StudentPricing(), t1));\n        System.out.println(\"校外价：\" + p1.calculate(new OutsiderPricing(), t1));\n        System.out.println(\"高峰价：\" + p1.calculate(new PeakPricing(), t1));\n        System.out.println(\"u1 角色：\" + u1.getRole());\n\n        // === D6 上半段：ArrayList 遍历与 TimeSlot 冲突边界检查 ===\n        ArrayList<Court> courts = new ArrayList<>();\n        courts.add(c1);\n        courts.add(c2);\n        for (Court c : courts) {\n            System.out.println(c);\n        }\n        System.out.println(t1.conflictsWith(new TimeSlot(\"2026-11-28\", 19, 21))); // [17,19) 与 [19,21) 相邻不冲突 -> false\n        System.out.println(t1.conflictsWith(new TimeSlot(\"2026-11-28\", 18, 20))); // [17,19) 与 [18,20) 重叠冲突 -> true\n\n        // === D6 下半段：BookingService v0.1 六大验收场景 ===\n        BookingService service = new BookingService();\n        service.addCourt(c1);\n        service.addCourt(c2);\n\n        // 场景 1：正常预约\n        Booking b1 = service.createBooking(\n                c1.getId(), u1, new TimeSlot(\"2026-12-05\", 14, 16), new StudentPricing());\n        System.out.println(\"场景1 正常预约：\" + b1);\n\n        // 场景 2：场地冲突（同场地同日重叠时段被拒）\n        try {\n            service.createBooking(\n                    c1.getId(), u2, new TimeSlot(\"2026-12-05\", 15, 17), new OutsiderPricing());\n        } catch (BookingException e) {\n            System.out.println(\"场景2 场地冲突拦截：\" + e.getMessage());\n        }\n\n        // 场景 3：用户冲突（同用户同日重叠时段约另一场地被拒）\n        try {\n            service.createBooking(\n                    c2.getId(), u1, new TimeSlot(\"2026-12-05\", 15, 17), new StudentPricing());\n        } catch (BookingException e) {\n            System.out.println(\"场景3 用户冲突拦截：\" + e.getMessage());\n        }\n        // 场景 4：取消后可再约\n        service.cancelBooking(b1.getId());\n        Booking b2 = service.createBooking(\n                c1.getId(), u2, new TimeSlot(\"2026-12-05\", 14, 16), new OutsiderPricing());\n        System.out.println(\"场景4 取消后可再约：\" + b2);\n\n        // 场景 5：超开放时间 & 非法时段被拒\n        try {\n            service.createBooking(\n                    c1.getId(), u2, new TimeSlot(\"2026-12-05\", 7, 10), new StudentPricing());\n        } catch (BookingException e) {\n            System.out.println(\"场景5 超开放时间拦截：\" + e.getMessage());\n        }\n        try {\n            service.createBooking(\n                    c1.getId(), u2, new TimeSlot(\"2026-12-05\", 16, 14), new StudentPricing());\n        } catch (BookingException e) {\n            System.out.println(\"场景5 非法时段拦截：\" + e.getMessage());\n        }\n\n        // 场景 6：查看我的预约\n        System.out.println(\"场景6 紫涵的预约：\" + service.listBookingsByUser(\"2024001\"));\n        System.out.println(\"场景6 荔枝的预约：\" + service.listBookingsByUser(\"2024002\"));\n    }\n}", "lines": 104}, {"name": "BookingServiceCheck", "file": "BookingServiceCheck.java", "layer": "entry", "layerLabel": "入口与测试", "kind": "class", "day": "D7", "role": "纯手写 8 场景自动化验收脚本（尚无 JUnit 前的工程化自测），本机 JDK 21 实跑 8 / 8 PASS。", "uses": ["BookingService", "Court", "CourtType", "User", "TimeSlot", "StudentPricing", "OutsiderPricing", "Booking", "BookingStatus", "BookingException"], "usedBy": [], "points": ["用例隔离原则：每个用例都独立 new BookingService()，彻底避免前序数据污染后续断言。", "只把预期抛异常的那一行放进 try（用例 3/4/6/7）：前置准备代码放在 try 外，避免准备阶段出错被误判成 PASS。", "初跑 7/8 排错实录：修掉用例 4 catch 文案误印成 FAIL 且捕获过宽（Exception -> BookingException），修掉用例 5 OutsiderPricing（60.0）错按 0.0 断言。"], "code": "package com.courthub;\n\npublic class BookingServiceCheck {\n    public static void main(String[] args) {\n        int pass = 0;\n        int total = 8;\n\n        // 用例 1：正常预约与计价\n        try {\n            BookingService svc = new BookingService();\n            Court c1 = new Court(\"羽毛球1号\", CourtType.BADMINTON);\n            svc.addCourt(c1);\n            User u1 = new User(\"2024001\", \"紫涵\");\n            Booking b = svc.createBooking(c1.getId(), u1, new TimeSlot(\"2026-12-06\", 8, 10), new StudentPricing());\n            if (b.getStatus() == BookingStatus.BOOKED && b.getPrice() == 0.0) {\n                System.out.println(\"PASS 用例1: 正常预约与计价\");\n                pass++;\n            } else {\n                System.out.println(\"FAIL 用例1: 状态或价格不符\");\n            }\n        } catch (Exception e) {\n            System.out.println(\"FAIL 用例1: \" + e.getMessage());\n        }\n\n        // 用例 2：相邻时段 [8,10) 与 [10,12) 不冲突\n        try {\n            BookingService svc = new BookingService();\n            Court c1 = new Court(\"羽毛球1号\", CourtType.BADMINTON);\n            svc.addCourt(c1);\n            User u1 = new User(\"2024001\", \"紫涵\");\n            User u2 = new User(\"2024002\", \"荔枝\");\n            svc.createBooking(c1.getId(), u1, new TimeSlot(\"2026-12-06\", 8, 10), new StudentPricing());\n            Booking b2 = svc.createBooking(c1.getId(), u2, new TimeSlot(\"2026-12-06\", 10, 12), new StudentPricing());\n            if (b2 != null && b2.getStatus() == BookingStatus.BOOKED) {\n                System.out.println(\"PASS 用例2: 相邻时段不冲突\");\n                pass++;\n            } else {\n                System.out.println(\"FAIL 用例2: 相邻时段状态异常\");\n            }\n        } catch (Exception e) {\n            System.out.println(\"FAIL 用例2: \" + e.getMessage());\n        }\n\n        // 用例 3：同场地重叠冲突（只把预期抛异常的那一步放进 try）\n        BookingService svc3 = new BookingService();\n        Court c3 = new Court(\"羽毛球1号\", CourtType.BADMINTON);\n        svc3.addCourt(c3);\n        User u3a = new User(\"2024001\", \"紫涵\");\n        User u3b = new User(\"2024002\", \"荔枝\");\n        svc3.createBooking(c3.getId(), u3a, new TimeSlot(\"2026-12-06\", 8, 10), new StudentPricing());\n        try {\n            svc3.createBooking(c3.getId(), u3b, new TimeSlot(\"2026-12-06\", 9, 11), new StudentPricing());\n            System.out.println(\"FAIL 用例3: 冲突未被拦截\");\n        } catch (BookingException e) {\n            System.out.println(\"PASS 用例3: \" + e.getMessage());\n            pass++;\n        }\n\n        // 用例 4：同用户跨场地重叠冲突\n        BookingService svc4 = new BookingService();\n        Court c4a = new Court(\"羽毛球1号\", CourtType.BADMINTON);\n        Court c4b = new Court(\"足球场A号\", CourtType.FOOTBALL);\n        svc4.addCourt(c4a);\n        svc4.addCourt(c4b);\n        User u4 = new User(\"2024001\", \"紫涵\");\n        svc4.createBooking(c4a.getId(), u4, new TimeSlot(\"2026-12-06\", 8, 10), new StudentPricing());\n        try {\n            svc4.createBooking(c4b.getId(), u4, new TimeSlot(\"2026-12-06\", 9, 11), new StudentPricing());\n            System.out.println(\"FAIL 用例4: 同用户冲突未被拦截\");\n        } catch (BookingException e) {\n            System.out.println(\"PASS 用例4: \" + e.getMessage());\n            pass++;\n        }\n\n        // 用例 5：取消后释放可重约（OutsiderPricing 2小时应为 60.0 元）\n        try {\n            BookingService svc = new BookingService();\n            Court c1 = new Court(\"羽毛球1号\", CourtType.BADMINTON);\n            svc.addCourt(c1);\n            User u1 = new User(\"2024001\", \"紫涵\");\n            Booking b1 = svc.createBooking(c1.getId(), u1, new TimeSlot(\"2026-12-06\", 8, 10), new StudentPricing());\n            svc.cancelBooking(b1.getId());\n            Booking b2 = svc.createBooking(c1.getId(), u1, new TimeSlot(\"2026-12-06\", 8, 10), new OutsiderPricing());\n            if (b2.getStatus() == BookingStatus.BOOKED && b2.getPrice() == 60.0) {\n                System.out.println(\"PASS 用例5: 取消后重约成功且计价正确\");\n                pass++;\n            } else {\n                System.out.println(\"FAIL 用例5: 状态或价格不对，price=\" + b2.getPrice());\n            }\n        } catch (Exception e) {\n            System.out.println(\"FAIL 用例5: \" + e.getMessage());\n        }\n\n        // 用例 6：重复取消被拒\n        BookingService svc6 = new BookingService();\n        Court c6 = new Court(\"羽毛球1号\", CourtType.BADMINTON);\n        svc6.addCourt(c6);\n        User u6 = new User(\"2024001\", \"紫涵\");\n        Booking b6 = svc6.createBooking(c6.getId(), u6, new TimeSlot(\"2026-12-06\", 8, 10), new StudentPricing());\n        svc6.cancelBooking(b6.getId());\n        try {\n            svc6.cancelBooking(b6.getId());\n            System.out.println(\"FAIL 用例6: 重复取消未被拦截\");\n        } catch (BookingException e) {\n            System.out.println(\"PASS 用例6: \" + e.getMessage());\n            pass++;\n        }\n\n        // 用例 7：超出开放时间被拒\n        BookingService svc7 = new BookingService();\n        Court c7 = new Court(\"羽毛球1号\", CourtType.BADMINTON);\n        svc7.addCourt(c7);\n        User u7 = new User(\"2024001\", \"紫涵\");\n        try {\n            svc7.createBooking(c7.getId(), u7, new TimeSlot(\"2026-12-06\", 7, 10), new StudentPricing());\n            System.out.println(\"FAIL 用例7: 超开放时间未被拦截\");\n        } catch (BookingException e) {\n            System.out.println(\"PASS 用例7: \" + e.getMessage());\n            pass++;\n        }\n\n        // 用例 8：listCourts() 防御性拷贝验证\n        try {\n            BookingService svc = new BookingService();\n            Court c1 = new Court(\"羽毛球1号\", CourtType.BADMINTON);\n            svc.addCourt(c1);\n            svc.listCourts().clear();\n            if (svc.listCourts().size() == 1) {\n                System.out.println(\"PASS 用例8: 防御性拷贝有效\");\n                pass++;\n            } else {\n                System.out.println(\"FAIL 用例8: 内部列表被外部清空\");\n            }\n        } catch (Exception e) {\n            System.out.println(\"FAIL 用例8: \" + e.getMessage());\n        }\n\n        System.out.println(\"汇总: \" + pass + \" / \" + total + \" PASS\");\n    }\n}", "lines": 140}, {"name": "BookingService", "file": "BookingService.java", "layer": "service", "layerLabel": "核心调度", "kind": "class", "day": "D6–D7", "role": "整个系统的总控业务层：管理场地/订单集合，负责 4 道安检门校验、计价建单、取消释放与按学号查询。", "uses": ["Court", "Booking", "PriceCalculator", "PricingStrategy", "User", "TimeSlot", "BookingStatus", "BookingException"], "usedBy": ["Main", "BookingServiceCheck"], "points": ["4 道安检门（L30-L46）：① 判空 → ② findCourtById 查场地 → ③ start < open || end > close 开放时间 → ④ 遍历查场地/本人冲突。", "灵魂一行（L39）：if (b.getStatus() != BookingStatus.BOOKED) continue; 取消单仍留在 bookings 中，不跳过会导致时段永久锁死误报「已被占用」。", "防御性拷贝（L17-L19）：listCourts() 返回 new ArrayList<>(courts)，外部 .clear() 清的是副本 #1，私有真身完好无损。", "编码踩坑回顾：初版曾漏 import ArrayList / 忘初始化 new ArrayList<>()、把增强 for 冒号右边误写成 id、写完安检门漏 return booking 标红。"], "code": "package com.courthub;\n\nimport java.util.ArrayList;\n\npublic class BookingService {\n    private ArrayList<Court> courts = new ArrayList<>();\n    private ArrayList<Booking> bookings = new ArrayList<>();\n    private PriceCalculator calculator = new PriceCalculator();\n\n    public void addCourt(Court court) {\n        if (court == null) {\n            throw new BookingException(\"场地不能为空\");\n        }\n        courts.add(court);\n    }\n\n    public ArrayList<Court> listCourts() {\n        return new ArrayList<>(courts);\n    }\n\n    public Court findCourtById(int courtId) {\n        for (Court court : courts) {\n            if (court.getId() == courtId) {\n                return court;\n            }\n        }\n        throw new BookingException(\"场地不存在：\" + courtId);\n    }\n\n    public Booking createBooking(int courtId, User user, TimeSlot slot, PricingStrategy strategy) {\n        if (user == null || slot == null || strategy == null) {\n            throw new BookingException(\"预约参数不能为空\");\n        }\n        Court court = findCourtById(courtId);\n        if (slot.getStartHour() < court.getOpenHour() || slot.getEndHour() > court.getCloseHour()) {\n            throw new BookingException(\"预约时段超出场地开放时间\");\n        }\n        for (Booking b : bookings) {\n            if (b.getStatus() != BookingStatus.BOOKED) continue;\n            if (b.getCourt().getId() == courtId && b.getSlot().conflictsWith(slot)) {\n                throw new BookingException(\"该场地该时段已被占用\");\n            }\n            if (b.getUser().getStudentId().equals(user.getStudentId()) && b.getSlot().conflictsWith(slot)) {\n                throw new BookingException(\"同一用户同一时段不能重复预约\");\n            }\n        }\n        double price = calculator.calculate(strategy, slot);\n        Booking booking = new Booking(court, user, slot, price);\n        bookings.add(booking);\n        return booking;\n    }\n\n    public void cancelBooking(int bookingId) {\n        for (Booking b : bookings) {\n            if (b.getId() == bookingId) {\n                b.cancel();\n                return;\n            }\n        }\n        throw new BookingException(\"预约不存在，id=\" + bookingId);\n    }\n\n    public ArrayList<Booking> listBookingsByUser(String studentId) {\n        ArrayList<Booking> result = new ArrayList<>();\n        if (studentId == null) {\n            return result;\n        }\n        for (Booking b : bookings) {\n            if (b.getUser().getStudentId().equals(studentId)) {\n                result.add(b);\n            }\n        }\n        return result;\n    }\n}\n", "lines": 76}, {"name": "PriceCalculator", "file": "PriceCalculator.java", "layer": "pricing", "layerLabel": "策略多态", "kind": "class", "day": "D5", "role": "计价「总管 / 收银台」：面向 PricingStrategy 接口编程，统一转发不同计价策略并承接未来全局折扣/日志扩展。", "uses": ["PricingStrategy", "TimeSlot"], "usedBy": ["BookingService", "Main"], "points": ["为什么需要这层中间商？以后要做全场 9 折、统一记账单日志，只需改 PriceCalculator 这 1 个地方，不用去 3 个策略类里改 3 遍。", "多态核心体现：形参声明为接口 PricingStrategy，运行时传入哪个实现类就自动执行哪个 calculatePrice。"], "code": "package com.courthub;\n\npublic class PriceCalculator {\n    public double calculate(PricingStrategy strategy, TimeSlot slot) {\n        return strategy.calculatePrice(slot);\n    }\n}\n", "lines": 8}, {"name": "PricingStrategy", "file": "PricingStrategy.java", "layer": "pricing", "layerLabel": "策略多态", "kind": "interface", "day": "D5", "role": "计价规则契约接口（Can-Do）：像墙上的插座标准，只约定输入 TimeSlot、输出 double，不写具体算法。", "uses": ["TimeSlot"], "usedBy": ["PriceCalculator", "BookingService", "StudentPricing", "OutsiderPricing", "PeakPricing"], "points": ["抽象方法规范：接口方法默认 public abstract，不能写 {} 方法体，必须以分号 ; 结尾。", "D7 八股纠偏：接口可以定义多个抽象方法（不是只能写 1 个），不能放普通实例成员变量，一个类可同时 implements 多个接口。"], "code": "package com.courthub;\n\npublic interface PricingStrategy {\n    double calculatePrice(TimeSlot slot);\n}\n", "lines": 6}, {"name": "StudentPricing", "file": "StudentPricing.java", "layer": "pricing", "layerLabel": "策略多态", "kind": "class", "day": "D5", "role": "校内学生免费计价策略实现：无论预约几小时，统一返回 0 元。", "uses": ["PricingStrategy", "TimeSlot"], "usedBy": ["Main", "BookingServiceCheck"], "points": ["通过 implements PricingStrategy 签下契约，@Override 明确标注重写接口方法，编译期帮查拼写错误。"], "code": "package com.courthub;\n\npublic class StudentPricing implements PricingStrategy {\n    @Override\n    public double calculatePrice(TimeSlot slot) {\n        return 0;\n    }\n\n}\n", "lines": 10}, {"name": "OutsiderPricing", "file": "OutsiderPricing.java", "layer": "pricing", "layerLabel": "策略多态", "kind": "class", "day": "D5", "role": "校外访客标准计价策略实现：按每小时 30 元线性计费（30 * slot.getHours()）。", "uses": ["PricingStrategy", "TimeSlot"], "usedBy": ["Main", "BookingServiceCheck"], "points": ["直接复用 TimeSlot.getHours() 封装好的时长计算，2 小时（如 8~10 点）算出 60.0 元——也是 D7 用例 5 断言纠偏的数字来源。"], "code": "package com.courthub;\n\npublic class OutsiderPricing implements PricingStrategy {\n    @Override\n    public double calculatePrice(TimeSlot slot) {\n        return 30 * slot.getHours();\n    }\n}\n", "lines": 9}, {"name": "PeakPricing", "file": "PeakPricing.java", "layer": "pricing", "layerLabel": "策略多态", "kind": "class", "day": "D5 & D7", "role": "高峰阶梯计价策略实现：逐整点遍历时段，18:00 前 30 元/小时、18:00 起 45 元/小时。", "uses": ["PricingStrategy", "TimeSlot"], "usedBy": ["Main"], "points": ["D5 双 Bug 复盘：① 曾误写 h <= slot.getEndHour() 导致 [17, 19) 多算 1 小时；② 曾漏写 else 导致 18 点后被重复加了 45 + 30 = 75 元。", "D7 Git 冲突纪念（L1）：第 1 行注释正是 main (06f6d3a) 与 feature/price (fb431e7) 实操合并冲突并解决提交 (ab05afc) 的真实见证。", "Carbon 复审确认：整点左闭右开循环 h < endHour 无 off-by-one 错误（[17, 19) 精准算 30 + 45 = 75.0）。"], "code": "// 高峰计价规则：18:00-22:00 按1.5倍计费（main分支）\npackage com.courthub;\n\npublic class PeakPricing implements PricingStrategy {\n    @Override\n    public double calculatePrice(TimeSlot slot) {\n        double total = 0;\n        for(int h = slot.getStartHour(); h < slot.getEndHour(); h++) {\n            if(h >= 18){\n                total += 45;\n            }\n            else{\n                total += 30;\n            }\n        }\n        return total;\n    }\n}\n", "lines": 19}, {"name": "Person", "file": "Person.java", "layer": "model", "layerLabel": "实体模型", "kind": "abstract class", "day": "D5", "role": "人员抽象父类（Is-A）：抽取所有人的公共姓名字段与构造器，并强制子类各自实现 getRole()。", "uses": [], "usedBy": ["User"], "points": ["D7 八股纠偏：抽象类不能直接 new Person(...) 创建对象（编译报错）；之所以有构造器，是为了给子类用 super(name) 初始化私有字段 name。", "与接口对比：可放普通成员变量 + 构造器 + 带方法体的普通方法（getName/setName），但 Java 类最多只能 extends 1 个父类。"], "code": "package com.courthub;\n\npublic abstract class Person {\n    private String name;\n    public Person(String name) {\n        this.name = name;\n    }\n    public String getName() {\n        return name;\n    }\n    public void setName(String name) {\n        this.name = name;\n    }\n    public abstract String getRole();\n}\n", "lines": 16}, {"name": "User", "file": "User.java", "layer": "model", "layerLabel": "实体模型", "kind": "class", "day": "D4–D5 & D7", "role": "学生用户实体：继承 Person 并扩展学号 studentId，固定角色返回 STUDENT。", "uses": ["Person", "BookingException"], "usedBy": ["Booking", "BookingService", "Main", "BookingServiceCheck"], "points": ["super(name) 必须在子类构造器第一行，把姓名交给父类 Person 保存。", "D7 Carbon 复审 Bug #1 修复（L8-L10）：紧跟 super(name) 后加 studentId == null || studentId.isBlank()，== null 放左侧短路防 NPE，防止空学号入库后炸掉整个 BookingService。", "D5 语法坑回顾：删除重复 name 字段时曾多留一个 } 导致后续方法掉出类外。"], "code": "package com.courthub;\n\npublic class User extends Person {\n    private String studentId;\n\n    public User(String studentId, String name) {\n        super(name);\n        if (studentId == null || studentId.isBlank()) {\n            throw new BookingException(\"学号不能为空\");\n        }\n        this.studentId = studentId;\n    }\n\n    public String getStudentId() {\n        return studentId;\n    }\n\n    @Override\n    public String toString() {\n        return \"User{\" +\n                \"studentId='\" + studentId + '\\'' +\n                \", name='\" + getName() + '\\'' +\n                '}';\n    }\n    @Override\n    public String getRole() {\n        return \"STUDENT\";\n    }\n}\n\n", "lines": 31}, {"name": "Court", "file": "Court.java", "layer": "model", "layerLabel": "实体模型", "kind": "class", "day": "D4 & D6", "role": "体育场馆实体：用 static 自增分配唯一 id，封装场馆名、枚举类型 CourtType 与开放起止时间。", "uses": ["CourtType"], "usedBy": ["Booking", "BookingService", "Main", "BookingServiceCheck"], "points": ["static 变量归类所有（内存中只有 1 份），每 new 一次 this.id = nextId++ 自增；实例变量归每个对象独有。", "构造器重载（L10 & L65）：2 参构造器用 this(name, type, 8, 22) 复用 4 参构造器，默认开放 8~22 点。", "D6 枚举升级：用强类型 CourtType 替换掉易拼错的 String type，拼写错误在编译期直接拦截。"], "code": "package com.courthub;\n\npublic class Court {\n    private static int nextId = 1;\n    private int id;\n    private String name;\n    private CourtType type;\n    private int openHour;\n    private int closeHour;\n    public Court(String name, CourtType type, int openHour, int closeHour)\n        {\n        this.id = nextId++;\n        this.name = name;\n        this.type = type;\n        this.openHour = openHour;\n        this.closeHour = closeHour;\n        }\n\n    public int getId() {\n        return id;\n    }\n\n    public String getName() {\n        return name;\n    }\n\n    public void setName(String name) {\n        this.name = name;\n    }\n\n    public CourtType getType() {\n        return type;\n    }\n\n    public void setType(CourtType type) {\n        this.type = type;\n    }\n\n    public int getOpenHour() {\n        return openHour;\n    }\n\n    public void setOpenHour(int openHour) {\n        this.openHour = openHour;\n    }\n\n    public int getCloseHour() {\n        return closeHour;\n    }\n\n    public void setCloseHour(int closeHour) {\n        this.closeHour = closeHour;\n    }\n\n    @Override\n    public String toString() {\n        return \"Court{id=\" + id + \",\" +\n                \"name='\" + name + '\\'' +\n                \", type='\" + type + '\\'' +\n                \", openHour=\" + openHour +\n                \", closeHour=\" + closeHour +\n                '}';\n    }\n\n    public Court(String name, CourtType type){\n        this(name , type ,8 , 22 );\n\n    }\n}\n", "lines": 70}, {"name": "TimeSlot", "file": "TimeSlot.java", "layer": "model", "layerLabel": "实体模型", "kind": "class", "day": "D5–D7", "role": "预约时间段值对象：负责日期与小时边界合法性校验、时长计算，以及核心区间冲突判断 conflictsWith。", "uses": ["BookingException"], "usedBy": ["Booking", "BookingService", "PriceCalculator", "PricingStrategy", "StudentPricing", "OutsiderPricing", "PeakPricing", "Main", "BookingServiceCheck"], "points": ["区间冲突黄金公式（L33）：同日（date.equals）下 startHour < other.endHour && endHour > other.startHour；必须用 && 筛掉完全不挨着反例 [10,12) vs [14,16)，且严格 < / > 确保 [8,10) 与 [10,12) 紧挨不冲突。", "异常分工：起止颠倒如 16~14 由 TimeSlot 构造器（L11）拦截；超出场地开放时间如 7~10 由 BookingService 拦截。", "D7 Carbon 复审 Bug #1 修复（L8-L10）：新增 date == null || date.isBlank()，杜绝空日期在 L32 date.equals() 处抛 NPE。"], "code": "package com.courthub;\n\npublic class TimeSlot {\n    private String date;\n    private int startHour;\n    private int endHour;\n    public TimeSlot(String date, int startHour, int endHour) {\n        if (date == null || date.isBlank()) {\n            throw new BookingException(\"日期不能为空\");\n        }\n        if(startHour < 0 || endHour > 24 || startHour >= endHour){\n            throw new BookingException(\"时段不合法\");\n        }\n        this.date = date;\n        this.startHour = startHour;\n        this.endHour = endHour;\n    }\n    public String getDate() {\n        return date;\n    }\n    public int getStartHour() {\n        return startHour;\n    }\n    public int getEndHour() {\n        return endHour;\n    }\n    public int getHours(){\n        return endHour - startHour;\n    }\n    public boolean conflictsWith(TimeSlot other){\n        if (other == null) { return false; }\n        if(this.date.equals(other.date)){\n            if(this.startHour < other.endHour && this.endHour > other.startHour){\n                return true;\n            }\n        }\n        return false;\n    }\n    @Override\n    public String toString() {\n        return \"TimeSlot{\" +\n                \"date='\" + date + '\\'' +\n                \", startHour=\" + startHour +\n                \", endHour=\" + endHour +\n                '}';\n    }\n}\n", "lines": 48}, {"name": "Booking", "file": "Booking.java", "layer": "model", "layerLabel": "实体模型", "kind": "class", "day": "D6", "role": "预约订单聚合实体：把 Court、User、TimeSlot、计价结果与 BookingStatus 绑定成一条可取消的预约凭证。", "uses": ["Court", "User", "TimeSlot", "BookingStatus", "BookingException"], "usedBy": ["BookingService", "Main", "BookingServiceCheck"], "points": ["创建即生效（L13）：构造器自动将初始状态设为 BookingStatus.BOOKED，并靠 static nextId 自动编号。", "状态流转防重（L44-L51）：cancel() 采用软状态变更（改为 CANCELLED 保留历史记录），若已取消再次调用直接抛 BookingException。"], "code": "package com.courthub;\n\npublic class Booking {\n    private static int nextId = 1;\n    private int id;\n    private Court court;\n    private User user;\n    private TimeSlot slot;\n    private BookingStatus status;\n    private double price;\n    public Booking(Court court, User user, TimeSlot slot, double price){\n        this.id = nextId++;\n        this.status = BookingStatus.BOOKED;\n        this.court = court;\n        this.user = user;\n        this.slot = slot;\n        this.price = price;\n    }\n\n    public int getId() {\n        return id;\n    }\n\n    public Court getCourt() {\n        return court;\n    }\n\n    public User getUser() {\n        return user;\n    }\n\n    public TimeSlot getSlot() {\n        return slot;\n    }\n\n    public BookingStatus getStatus() {\n        return status;\n    }\n\n    public double getPrice() {\n        return price;\n    }\n\n    public void cancel(){\n        if (this.status == BookingStatus.CANCELLED) {\n            throw new BookingException(\"该预约已取消，不能重复取消\");\n        }\n        else  {\n            this.status = BookingStatus.CANCELLED;\n        }\n    }\n\n    @Override\n    public String toString() {\n        return \"Booking{\" +\n                \"id=\" + id +\n                \", court=\" + court.getName() +\n                \", user=\" + user.getName() +\n                \", slot=\" + slot +\n                \", status=\" + status +\n                \", price=\" + price +\n                '}';\n    }\n}\n", "lines": 65}, {"name": "CourtType", "file": "CourtType.java", "layer": "enum_ex", "layerLabel": "枚举与异常", "kind": "enum", "day": "D6", "role": "场馆类型枚举：限定合法场馆只能是羽毛球、篮球、乒乓球、足球、网球 5 种固定常量。", "uses": [], "usedBy": ["Court", "Main", "BookingServiceCheck"], "points": ["取代魔法字符串（如手滑把 badminton 拼错），把运行时隐患提前到编译期暴露。"], "code": "package com.courthub;\n\npublic enum CourtType {\n    BADMINTON,\n    BASKETBALL,\n    TABLE_TENNIS,\n    FOOTBALL,\n    TENNIS\n}\n", "lines": 10}, {"name": "BookingStatus", "file": "BookingStatus.java", "layer": "enum_ex", "layerLabel": "枚举与异常", "kind": "enum", "day": "D6", "role": "预约订单状态机枚举：只有 BOOKED（已预约有效）与 CANCELLED（已取消作废）两种状态。", "uses": [], "usedBy": ["Booking", "BookingService", "BookingServiceCheck"], "points": ["枚举比较既可用 == 也可用 .equals()；配合 BookingService L39 过滤掉 CANCELLED 记录实现时段释放。", "D6 建文件提醒：在 IDEA 新建时要选 Enum 而不是 Class。"], "code": "package com.courthub;\n\npublic enum BookingStatus {\n    BOOKED,\n    CANCELLED\n}\n", "lines": 7}, {"name": "BookingException", "file": "BookingException.java", "layer": "enum_ex", "layerLabel": "枚举与异常", "kind": "exception", "day": "D6", "role": "CourtHub 统一自定义业务异常：继承 RuntimeException，承载所有可读的中文拦截提示。", "uses": [], "usedBy": ["BookingService", "Booking", "TimeSlot", "User", "Main", "BookingServiceCheck"], "points": ["RuntimeException 来自 java.lang（注意 t 小写），无需在方法签名强写 throws。", "super(message) 的作用：把报错文字交给父类保存，外部 catch (BookingException e) 才能靠 e.getMessage() 取出精准提示。"], "code": "package com.courthub;\n\npublic class BookingException extends RuntimeException {\n    public BookingException(String message) {\n        super(message); // 把报错提示交给父类保存，后面靠 e.getMessage() 取出来\n    }\n}", "lines": 7}], "flow": [{"step": 1, "short": "1. 入口判空", "title": "安检门 1：校验入参 user / slot / strategy 不为 null", "targetClass": "BookingService", "method": "createBooking(int courtId, User user, TimeSlot slot, PricingStrategy strategy)", "lineRef": "BookingService.java L30–L33", "inputAction": "传入 courtId、User、TimeSlot、PricingStrategy；先检查任意引用参数是否为 null。", "guard": "防止后续调用 slot.getStartHour() 或 user.getStudentId() 时直接崩溃抛 NullPointerException；非法则抛 BookingException(\"预约参数不能为空\")。"}, {"step": 2, "short": "2. 查场地", "title": "安检门 2：调用 findCourtById(courtId) 确认场馆存在", "targetClass": "BookingService", "method": "findCourtById(int courtId) → Court", "lineRef": "BookingService.java L21–L28, L34", "inputAction": "遍历私有集合 courts，逐个比对 court.getId() == courtId，找到即返回对应 Court 对象。", "guard": "拦住乱传不存在或负数 courtId 的请求，抛出 BookingException(\"场地不存在：\" + courtId)。"}, {"step": 3, "short": "3. 开放时间", "title": "安检门 3：校验预约时段是否在场馆 openHour ~ closeHour 内", "targetClass": "Court", "method": "slot.getStartHour() < court.getOpenHour() || slot.getEndHour() > court.getCloseHour()", "lineRef": "BookingService.java L35–L37（调用 TimeSlot & Court）", "inputAction": "对比预约起止小时与场馆开放边界（如 8~22 点），用逻辑或 || 只要任一头越界即触发。", "guard": "拦住 [7, 10) 或 [20, 23) 等超营业时间预约（注意：16~14 倒挂已在 TimeSlot 构造器提前拦截）。"}, {"step": 4, "short": "4. 冲突与跳过", "title": "安检门 4：跳过 CANCELLED 作废单，再调 TimeSlot.conflictsWith 查双冲突", "targetClass": "TimeSlot", "method": "b.getStatus() != BOOKED → continue; b.getSlot().conflictsWith(slot)", "lineRef": "BookingService.java L38–L46 & TimeSlot.java L30–L38", "inputAction": "遍历已有 bookings：先用 continue 跳过已取消记录；再分别检查「同场地冲突」和「同学号（.equals）跨场地冲突」。", "guard": "既防同一块场地被重复订、同一人分身约两场，又保证取消订单后时段真正释放可重约。"}, {"step": 5, "short": "5. 多态算价", "title": "委托 PriceCalculator 走多态调用 PricingStrategy.calculatePrice", "targetClass": "PriceCalculator", "method": "calculator.calculate(strategy, slot) → strategy.calculatePrice(slot)", "lineRef": "BookingService.java L47 & PriceCalculator.java L4–L6", "inputAction": "把接口参数 strategy 与 slot 交给总管 PriceCalculator，运行时自动派发到 StudentPricing / OutsiderPricing / PeakPricing。", "guard": "解耦「预约调度」与「计价公式」，新增 VIP/周末计价只需加实现类，BookingService 零改动。"}, {"step": 6, "short": "6. 建单入库", "title": "new Booking(...) 生成 BOOKED 订单、加入 bookings 并返回", "targetClass": "Booking", "method": "new Booking(court, user, slot, price) → bookings.add(booking)", "lineRef": "BookingService.java L48–L50 & Booking.java L11–L18", "inputAction": "Booking 构造器自动分配自增 id、初始化状态为 BookingStatus.BOOKED，随后存入 bookings 列表返回给调用方。", "guard": "确保只有 4 道安检门全部放行后才会写入状态，避免半成品或冲突脏数据混入列表。"}], "checklist": [{"id": "static-heap", "title": "static 自增编号 vs 堆对象引用共享", "summary": "能说清 Court/Booking 中 static int nextId 全类只存 1 份，以及 Main 中 Court d = c1 只是引用拷贝、改 d 会同步改 c1。", "classes": ["Court", "Booking", "Main"]}, {"id": "oop-poly", "title": "抽象类（Is-A）vs 接口（Can-Do）与多态传参", "summary": "能区分 Person（不可 new、有字段与构造器、单继承）与 PricingStrategy（多抽象方法、多实现），以及 calculate(new PeakPricing(), t1) 里的隐式多态赋值。", "classes": ["Person", "User", "PricingStrategy", "PriceCalculator", "PeakPricing"]}, {"id": "interval-conflict", "title": "TimeSlot.conflictsWith 区间冲突公式与边界", "summary": "能拿 [10,12) vs [14,16) 说明为什么必须 &&，拿 [8,10) vs [10,12) 说明为什么严格用 < 和 >，且 String 比较必须用 .equals()。", "classes": ["TimeSlot"]}, {"id": "four-gates-blank", "title": "createBooking 4 道安检门 & == null || isBlank() 短路", "summary": "能顺口说出 4 道门顺序，区分 TimeSlot 与 BookingService 的异常分工，并说清 == null 放 || 左侧防 NPE 以及 isEmpty() vs isBlank()。", "classes": ["BookingService", "User", "TimeSlot", "BookingException"]}, {"id": "cancelled-continue", "title": "CANCELLED 软取消与 continue 释放机制", "summary": "能讲清 cancel() 只是把状态改为 CANCELLED、订单仍在 bookings 里，漏写 if (b.getStatus() != BOOKED) continue 会让作废单误报「已占用」。", "classes": ["Booking", "BookingStatus", "BookingService"]}, {"id": "defensive-copy-test", "title": "listCourts() 防御性拷贝与 8 用例测试隔离", "summary": "能分清 svc.listCourts().clear() 清的是副本 #1、第二次调用拷贝出副本 #2；理解每个用例独立 new BookingService() 防止状态污染。", "classes": ["BookingService", "BookingServiceCheck"]}]};
+      var LAYER_NAMES = {
+        all: '全部',
+        entry: '入口与测试',
+        service: '核心调度',
+        pricing: '策略多态',
+        model: '实体模型',
+        enum_ex: '枚举与异常'
+      };
+
+      var state = {
+        view: 'overview',
+        layer: 'all',
+        query: '',
+        flowStep: 0,
+        highlightedClass: null,
+        checked: {}
+      };
+
+      /* 安全的 localStorage 读写（防止安卓 file:// 禁存储报错） */
+      var STORAGE_KEY = 'courthub_w1_checklist_v1';
+      function loadChecked() {
+        try {
+          var raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') state.checked = parsed;
+          }
+        } catch (e) {
+          state.checked = {};
+        }
+      }
+      function saveChecked() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state.checked));
+        } catch (e) {}
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      /* 视图切换 */
+      function switchView(viewName) {
+        state.view = viewName;
+        var panels = document.querySelectorAll('.view-panel');
+        panels.forEach(function (p) {
+          p.classList.toggle('is-active', p.id === 'view-' + viewName);
+        });
+        var btns = document.querySelectorAll('[data-view-target]');
+        btns.forEach(function (b) {
+          var active = b.getAttribute('data-view-target') === viewName;
+          b.classList.toggle('is-active', active);
+          if (b.getAttribute('role') === 'tab') {
+            b.setAttribute('aria-selected', active ? 'true' : 'false');
+          }
+        });
+      }
+
+      /* 跳转到指定类的详情卡片并高亮 */
+      function jumpToClass(className) {
+        state.layer = 'all';
+        state.query = '';
+        state.highlightedClass = className;
+        var searchEl = document.getElementById('globalSearch');
+        if (searchEl) searchEl.value = '';
+        switchView('classes');
+        renderLayerChips();
+        renderClasses();
+        updateSidebarHighlight();
+        setTimeout(function () {
+          var el = document.getElementById('card-' + className);
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }, 40);
+      }
+
+      /* 渲染左侧边栏类目录 */
+      function renderSidebarClasses() {
+        var wrap = document.getElementById('sideClassList');
+        wrap.innerHTML = '';
+        DATA.classes.forEach(function (cls) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'side-item side-class-btn';
+          btn.setAttribute('data-side-class', cls.name);
+          btn.innerHTML = '<span>' + escapeHtml(cls.name) + '</span><span class="count-pill tabular">' + cls.lines + 'L</span>';
+          btn.addEventListener('click', function () {
+            jumpToClass(cls.name);
+          });
+          wrap.appendChild(btn);
+        });
+      }
+
+      function updateSidebarHighlight() {
+        var items = document.querySelectorAll('[data-side-class]');
+        items.forEach(function (b) {
+          b.classList.toggle('is-active', b.getAttribute('data-side-class') === state.highlightedClass && state.view === 'classes');
+        });
+      }
+
+      /* 渲染 6 步 createBooking 调用链 */
+      function renderFlow() {
+        var bar = document.getElementById('flowStepsBar');
+        bar.innerHTML = '';
+        DATA.flow.forEach(function (item, idx) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'step-pill' + (idx === state.flowStep ? ' is-active' : '');
+          b.setAttribute('role', 'tab');
+          b.setAttribute('aria-selected', idx === state.flowStep ? 'true' : 'false');
+          b.textContent = item.short;
+          b.addEventListener('click', function () {
+            state.flowStep = idx;
+            renderFlow();
+          });
+          bar.appendChild(b);
+        });
+
+        var cur = DATA.flow[state.flowStep];
+        document.getElementById('flowStepLabel').textContent = 'STEP ' + cur.step + ' / ' + DATA.flow.length;
+        document.getElementById('flowTitle').textContent = cur.title;
+        document.getElementById('flowMethod').textContent = cur.targetClass + ' · ' + cur.method;
+        document.getElementById('flowLineRef').textContent = '源码定位：' + cur.lineRef;
+        document.getElementById('flowAction').textContent = cur.inputAction;
+        document.getElementById('flowGuard').textContent = cur.guard;
+
+        var jumpBtn = document.getElementById('flowJumpBtn');
+        jumpBtn.textContent = '看 ' + cur.targetClass + ' 源码 →';
+        jumpBtn.onclick = function () { jumpToClass(cur.targetClass); };
+
+        document.getElementById('flowPrev').disabled = state.flowStep === 0;
+        document.getElementById('flowNext').disabled = state.flowStep === DATA.flow.length - 1;
+      }
+
+      /* 视图 2：筛选与源码渲染 */
+      function renderLayerChips() {
+        var btns = document.querySelectorAll('#layerChips .chip-btn');
+        btns.forEach(function (b) {
+          b.classList.toggle('is-active', b.getAttribute('data-layer') === state.layer);
+        });
+
+        var af = document.getElementById('activeFilters');
+        af.innerHTML = '';
+        var hasFilter = state.layer !== 'all' || state.query.trim() !== '';
+        af.classList.toggle('is-hidden', !hasFilter);
+        if (!hasFilter) return;
+
+        if (state.layer !== 'all') {
+          var c1 = document.createElement('button');
+          c1.type = 'button';
+          c1.className = 'filter-chip';
+          c1.textContent = '分层：' + LAYER_NAMES[state.layer] + ' ×';
+          c1.addEventListener('click', function () {
+            state.layer = 'all';
+            renderLayerChips();
+            renderClasses();
+          });
+          af.appendChild(c1);
+        }
+
+        if (state.query.trim() !== '') {
+          var c2 = document.createElement('button');
+          c2.type = 'button';
+          c2.className = 'filter-chip';
+          c2.textContent = '搜索：' + state.query.trim() + ' ×';
+          c2.addEventListener('click', function () {
+            state.query = '';
+            document.getElementById('globalSearch').value = '';
+            renderLayerChips();
+            renderClasses();
+          });
+          af.appendChild(c2);
+        }
+
+        var clearBtn = document.createElement('button');
+        clearBtn.type = 'button';
+        clearBtn.className = 'clear-link';
+        clearBtn.textContent = '清空筛选';
+        clearBtn.addEventListener('click', function () {
+          state.layer = 'all';
+          state.query = '';
+          document.getElementById('globalSearch').value = '';
+          renderLayerChips();
+          renderClasses();
+        });
+        af.appendChild(clearBtn);
+      }
+
+      function getKindBadge(kind) {
+        if (kind === 'interface') return '<span class="badge badge-info">interface</span>';
+        if (kind === 'abstract class') return '<span class="badge badge-info">abstract</span>';
+        if (kind === 'enum') return '<span class="badge badge-warn">enum</span>';
+        if (kind === 'exception') return '<span class="badge badge-danger">exception</span>';
+        return '<span class="badge badge-teal">class</span>';
+      }
+
+      function buildCodeRows(rawCode) {
+        var lines = rawCode.split('\n');
+        var rows = [];
+        for (var i = 0; i < lines.length; i++) {
+          rows.push(
+            '<tr>' +
+              '<td class="code-ln tabular">' + (i + 1) + '</td>' +
+              '<td class="code-line">' + escapeHtml(lines[i] === '' ? ' ' : lines[i]) + '</td>' +
+            '</tr>'
+          );
+        }
+        return '<table class="code-table"><tbody>' + rows.join('') + '</tbody></table>';
+      }
+
+      function copyText(text, btn) {
+        function markDone() {
+          var old = btn.textContent;
+          btn.textContent = '已复制 ✓';
+          btn.classList.add('is-copied');
+          btn.disabled = true;
+          setTimeout(function () {
+            btn.textContent = old;
+            btn.classList.remove('is-copied');
+            btn.disabled = false;
+          }, 1400);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(markDone).catch(function () {
+            fallbackCopy(text, markDone);
+          });
+        } else {
+          fallbackCopy(text, markDone);
+        }
+      }
+
+      function fallbackCopy(text, cb) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); cb(); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+
+      function renderClasses() {
+        var q = state.query.trim().toLowerCase();
+        var filtered = DATA.classes.filter(function (cls) {
+          if (state.layer !== 'all' && cls.layer !== state.layer) return false;
+          if (!q) return true;
+          var haystack = (cls.name + ' ' + cls.role + ' ' + cls.layerLabel + ' ' + cls.points.join(' ') + ' ' + cls.code).toLowerCase();
+          return haystack.indexOf(q) !== -1;
+        });
+
+        var jumpStrip = document.getElementById('classJumpStrip');
+        jumpStrip.innerHTML = '';
+        filtered.forEach(function (cls) {
+          var jp = document.createElement('button');
+          jp.type = 'button';
+          jp.className = 'jump-pill';
+          jp.textContent = cls.name;
+          jp.addEventListener('click', function () {
+            state.highlightedClass = cls.name;
+            renderClasses();
+            updateSidebarHighlight();
+            var target = document.getElementById('card-' + cls.name);
+            if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+          jumpStrip.appendChild(jp);
+        });
+
+        var list = document.getElementById('classCardList');
+        list.innerHTML = '';
+
+        if (filtered.length === 0) {
+          var empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.innerHTML =
+            '<h3>没有找到匹配的类或知识点</h3>' +
+            '<p>当前筛选条件未命中任何 Java 文件，试试换个关键词（如 Booking、equals、isBlank）。</p>' +
+            '<button type="button" class="btn btn-primary" id="emptyResetBtn">恢复查看全部 16 个类</button>';
+          list.appendChild(empty);
+          document.getElementById('emptyResetBtn').addEventListener('click', function () {
+            state.layer = 'all';
+            state.query = '';
+            document.getElementById('globalSearch').value = '';
+            renderLayerChips();
+            renderClasses();
+          });
+          return;
+        }
+
+        filtered.forEach(function (cls) {
+          var card = document.createElement('article');
+          card.className = 'class-card' + (state.highlightedClass === cls.name ? ' is-highlighted' : '');
+          card.id = 'card-' + cls.name;
+
+          var usesHtml = cls.uses.length
+            ? cls.uses.map(function (u) {
+                return '<button type="button" class="rel-link" data-jump-class="' + escapeHtml(u) + '">' + escapeHtml(u) + '</button>';
+              }).join('')
+            : '<span class="rel-none">无（最底层独立类型）</span>';
+
+          var usedByHtml = cls.usedBy.length
+            ? cls.usedBy.map(function (u) {
+                return '<button type="button" class="rel-link" data-jump-class="' + escapeHtml(u) + '">' + escapeHtml(u) + '</button>';
+              }).join('')
+            : '<span class="rel-none">顶层入口 / 启动类</span>';
+
+          var pointsHtml = cls.points.map(function (pt) {
+            return '<li>' + escapeHtml(pt) + '</li>';
+          }).join('');
+
+          card.innerHTML =
+            '<div class="class-card-head">' +
+              '<div class="class-title-wrap">' +
+                '<h2 class="class-name">' + escapeHtml(cls.name) + '</h2>' +
+                getKindBadge(cls.kind) +
+                '<span class="badge badge-neutral">' + escapeHtml(cls.layerLabel) + '</span>' +
+                '<span class="badge badge-neutral">' + escapeHtml(cls.day) + '</span>' +
+              '</div>' +
+              '<span class="class-meta tabular">com.courthub.' + escapeHtml(cls.file) + ' · ' + cls.lines + ' 行</span>' +
+            '</div>' +
+            '<div class="class-body">' +
+              '<p class="role-text">' + escapeHtml(cls.role) + '</p>' +
+              '<div class="rel-grid">' +
+                '<div><div class="rel-label">它依赖 / 调用谁（点击跳转）</div><div class="rel-chips">' + usesHtml + '</div></div>' +
+                '<div><div class="rel-label">谁调用 / 依赖它（点击跳转）</div><div class="rel-chips">' + usedByHtml + '</div></div>' +
+              '</div>' +
+              '<div class="points-box">' +
+                '<div class="points-title">本周关键知识点 &amp; 踩坑复盘</div>' +
+                '<ul class="points-list">' + pointsHtml + '</ul>' +
+              '</div>' +
+              '<div class="code-shell">' +
+                '<div class="code-bar">' +
+                  '<span class="code-filename">projects/courthub/src/com/courthub/' + escapeHtml(cls.file) + '</span>' +
+                  '<div class="code-actions">' +
+                    '<button type="button" class="btn btn-ghost code-btn" data-toggle-code="' + escapeHtml(cls.name) + '">收起源码</button>' +
+                    '<button type="button" class="btn btn-secondary code-btn" data-copy-class="' + escapeHtml(cls.name) + '">复制源码</button>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="code-scroll" id="code-scroll-' + escapeHtml(cls.name) + '">' +
+                  buildCodeRows(cls.code) +
+                '</div>' +
+              '</div>' +
+            '</div>';
+
+          list.appendChild(card);
+        });
+
+        list.querySelectorAll('[data-jump-class]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            jumpToClass(btn.getAttribute('data-jump-class'));
+          });
+        });
+
+        list.querySelectorAll('[data-copy-class]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var cname = btn.getAttribute('data-copy-class');
+            var found = DATA.classes.find(function (c) { return c.name === cname; });
+            if (found) copyText(found.code, btn);
+          });
+        });
+
+        list.querySelectorAll('[data-toggle-code]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var cname = btn.getAttribute('data-toggle-code');
+            var scrollBox = document.getElementById('code-scroll-' + cname);
+            if (!scrollBox) return;
+            var collapsed = scrollBox.classList.toggle('is-collapsed');
+            btn.textContent = collapsed ? '展开源码' : '收起源码';
+          });
+        });
+      }
+
+      /* 视图 3：自查打卡清单 */
+      function renderChecklist() {
+        var body = document.getElementById('checklistBody');
+        body.innerHTML = '';
+        var doneCount = 0;
+
+        DATA.checklist.forEach(function (item, idx) {
+          var isDone = !!state.checked[item.id];
+          if (isDone) doneCount++;
+
+          var row = document.createElement('div');
+          row.className = 'check-card' + (isDone ? ' is-done' : '');
+
+          var relLinks = item.classes.map(function (c) {
+            return '<button type="button" class="rel-link" data-jump-class="' + escapeHtml(c) + '">' + escapeHtml(c) + '</button>';
+          }).join('');
+
+          row.innerHTML =
+            '<div class="check-main">' +
+              '<h3 class="check-title">' + (idx + 1) + '. ' + escapeHtml(item.title) + '</h3>' +
+              '<p class="check-summary">' + escapeHtml(item.summary) + '</p>' +
+              '<div class="rel-chips">' + relLinks + '</div>' +
+            '</div>' +
+            '<button type="button" class="btn ' + (isDone ? 'check-toggle is-done' : 'btn-secondary check-toggle') + '" data-check-id="' + escapeHtml(item.id) + '" aria-pressed="' + (isDone ? 'true' : 'false') + '">' +
+              (isDone ? '已理顺 ✓' : '再看一眼') +
+            '</button>';
+          body.appendChild(row);
+        });
+
+        var total = DATA.checklist.length;
+        var pct = Math.round((doneCount / total) * 100);
+        document.getElementById('checkProgressText').textContent = doneCount + ' / ' + total;
+        document.getElementById('kpiCheckCount').textContent = doneCount + ' / ' + total;
+        document.getElementById('sideCheckCount').textContent = doneCount + '/' + total;
+        document.getElementById('checkProgressFill').style.width = pct + '%';
+        document.getElementById('checkProgressBar').setAttribute('aria-valuenow', String(doneCount));
+
+        body.querySelectorAll('[data-check-id]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-check-id');
+            state.checked[id] = !state.checked[id];
+            saveChecked();
+            renderChecklist();
+          });
+        });
+
+        body.querySelectorAll('[data-jump-class]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            jumpToClass(btn.getAttribute('data-jump-class'));
+          });
+        });
+      }
+
+      /* 事件绑定 */
+      document.querySelectorAll('[data-view-target]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          switchView(btn.getAttribute('data-view-target'));
+          updateSidebarHighlight();
+        });
+      });
+
+      document.querySelectorAll('#layerChips .chip-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.layer = btn.getAttribute('data-layer');
+          renderLayerChips();
+          renderClasses();
+        });
+      });
+
+      document.querySelectorAll('.svg-node[data-class]').forEach(function (node) {
+        var cname = node.getAttribute('data-class');
+        node.addEventListener('click', function () {
+          jumpToClass(cname);
+        });
+        node.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            jumpToClass(cname);
+          }
+        });
+      });
+
+      document.getElementById('flowPrev').addEventListener('click', function () {
+        if (state.flowStep > 0) { state.flowStep--; renderFlow(); }
+      });
+      document.getElementById('flowNext').addEventListener('click', function () {
+        if (state.flowStep < DATA.flow.length - 1) { state.flowStep++; renderFlow(); }
+      });
+
+      var searchEl = document.getElementById('globalSearch');
+      searchEl.addEventListener('input', function () {
+        state.query = searchEl.value;
+        if (state.view !== 'classes' && state.query.trim() !== '') {
+          switchView('classes');
+        }
+        renderLayerChips();
+        renderClasses();
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === '/' && document.activeElement !== searchEl && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+          e.preventDefault();
+          searchEl.focus();
+        } else if (e.key === 'Escape' && document.activeElement === searchEl) {
+          searchEl.blur();
+        }
+      });
+
+      document.getElementById('resetChecklistBtn').addEventListener('click', function () {
+        state.checked = {};
+        saveChecked();
+        renderChecklist();
+      });
+
+      /* 初始化 */
+      loadChecked();
+      renderSidebarClasses();
+      renderFlow();
+      renderLayerChips();
+      renderClasses();
+      renderChecklist();
+    })();
+  </script>
+</body>
+</html>

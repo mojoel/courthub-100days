@@ -1,0 +1,1737 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="editorial-landing">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 7 学习笔记 · 摩尔投票、Git 冲突与自动化测试 | CourtHub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* 公共基础 Token（frontend-style-guide） */
+      --font-display: 'Instrument Serif', 'Noto Serif SC', 'Songti SC', Georgia, serif;
+      --font-sans: 'Geist', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+      --text-xs:   0.75rem;
+      --text-sm:   0.875rem;
+      --text-base: 1rem;
+      --text-lg:   1.125rem;
+      --text-xl:   1.25rem;
+      --text-2xl:  1.5rem;
+      --text-3xl:  2rem;
+      --text-hero: clamp(2.15rem, 4.4vw, 3.5rem);
+
+      --leading-tight:  1.12;
+      --leading-snug:   1.32;
+      --leading-normal: 1.65;
+      --tracking-tight: -0.025em;
+      --tracking-wide:  0.08em;
+
+      --space-1:  4px;
+      --space-2:  8px;
+      --space-3:  12px;
+      --space-4:  16px;
+      --space-6:  24px;
+      --space-8:  32px;
+      --space-12: 48px;
+      --space-16: 64px;
+      --space-24: 96px;
+
+      --radius-sm:   6px;
+      --radius-md:   10px;
+      --radius-lg:   14px;
+      --radius-pill: 9999px;
+
+      --duration-instant: 120ms;
+      --duration-fast:    180ms;
+      --duration-normal:  260ms;
+      --ease-out:         cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-tactile:     cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    /* 唯一主风格档案：editorial-landing（温暖纸面 + 纵向网格 + 双色标题） */
+    [data-theme="editorial-landing"] {
+      --bg-canvas:      #F7F5F0;
+      --bg-surface:     #FFFFFF;
+      --bg-subtle:      #EDEAE2;
+      --text-primary:   #1B1D24;
+      --text-secondary: #5A6270;
+      --border-subtle:  rgba(27, 29, 36, 0.10);
+      --border-strong:  rgba(27, 29, 36, 0.22);
+      --grid-guide:     rgba(27, 29, 36, 0.05);
+      --accent:         #BF4520;
+      --accent-fg:      #FFFFFF;
+      --accent-hover:   #A13717;
+      --accent-tint:    rgba(191, 69, 32, 0.08);
+      --pass:           #00685F;
+      --pass-tint:      rgba(0, 104, 95, 0.09);
+      --link:           #245096;
+      --link-tint:      rgba(36, 80, 150, 0.08);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: var(--leading-normal);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      overflow-x: clip;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    /* 贯穿全页的建筑感纵向辅助网格（Stripe 法则） */
+    .page-shell {
+      position: relative;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin-inline: auto;
+      padding-inline: var(--space-6);
+    }
+
+    .editorial-guides {
+      background-image: linear-gradient(
+        to right,
+        var(--grid-guide) 1px,
+        transparent 1px
+      );
+      background-size: 25% 100%;
+      background-position: left top;
+      border-right: 1px solid var(--grid-guide);
+    }
+
+    /* 吸顶导航：首屏轻量克制，滚过首屏后主 CTA 平滑浮现（Mobbin / Hick's Law） */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(247, 245, 240, 0.90);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      min-height: 60px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      color: var(--text-primary);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: var(--text-sm);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .brand-mark {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: var(--space-6);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .nav-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: var(--text-sm);
+      font-weight: 500;
+      transition: color var(--duration-fast) var(--ease-out);
+      white-space: nowrap;
+    }
+
+    .nav-links a:hover {
+      color: var(--text-primary);
+    }
+
+    .nav-links a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 4px;
+      border-radius: 3px;
+    }
+
+    .header-cta {
+      opacity: 0;
+      transform: translateY(-4px);
+      pointer-events: none;
+      transition: opacity var(--duration-normal) var(--ease-out),
+                  transform var(--duration-normal) var(--ease-out),
+                  background-color var(--duration-fast) var(--ease-out);
+    }
+
+    .site-header.is-scrolled .header-cta {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    /* 8 态按钮体系 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-2);
+      min-height: 44px;
+      padding: 0 22px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: var(--text-sm);
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color var(--duration-fast) var(--ease-out),
+                  border-color var(--duration-fast) var(--ease-out),
+                  color var(--duration-fast) var(--ease-out),
+                  transform var(--duration-instant) var(--ease-tactile);
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 0 var(--space-4);
+      font-size: var(--text-xs);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--bg-subtle);
+      border-color: var(--text-primary);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-primary);
+      border-color: var(--border-subtle);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--bg-subtle);
+      border-color: var(--border-strong);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    /* 区块浅底交替（暖纸 #F7F5F0 <-> 纯白 #FFFFFF） */
+    .band-paper {
+      background-color: var(--bg-canvas);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .band-white {
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .section-pad {
+      padding-block: var(--space-16);
+    }
+
+    /* 首屏 Hero */
+    .hero-pad {
+      padding-top: var(--space-16);
+      padding-bottom: var(--space-12);
+    }
+
+    .eyebrow-bar {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-3);
+      padding-bottom: var(--space-3);
+      margin-bottom: var(--space-6);
+      border-bottom: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+    }
+
+    .eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--pass);
+      display: inline-block;
+    }
+
+    .eyebrow-strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* Stripe 法则：同字号双色主标题 */
+    .hero-title {
+      margin: 0 0 var(--space-6);
+      max-width: 24ch;
+      font-family: var(--font-sans);
+      font-size: var(--text-hero);
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: var(--tracking-tight);
+    }
+
+    .hero-title-main {
+      color: var(--text-primary);
+    }
+
+    .hero-title-sub {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .hero-lead {
+      margin: 0 0 var(--space-8);
+      max-width: 62ch;
+      font-size: var(--text-lg);
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-3);
+      margin-bottom: var(--space-12);
+    }
+
+    /* 4 列发丝线真实数据锚点条（无投影、纯细线分格） */
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.55);
+    }
+
+    .metric-cell {
+      padding: var(--space-6) var(--space-6) var(--space-6) 0;
+    }
+
+    .metric-cell + .metric-cell {
+      padding-left: var(--space-6);
+      border-left: 1px solid var(--border-subtle);
+    }
+
+    .metric-label {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: var(--tracking-wide);
+      margin-bottom: var(--space-2);
+    }
+
+    .metric-value {
+      font-family: var(--font-mono);
+      font-size: 1.75rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.15;
+    }
+
+    .metric-value.accent {
+      color: var(--accent);
+    }
+
+    .metric-value.pass {
+      color: var(--pass);
+    }
+
+    .metric-note {
+      margin-top: var(--space-2);
+      font-size: var(--text-xs);
+      color: var(--text-secondary);
+    }
+
+    /* 章节标题与编号 */
+    .section-head {
+      margin-bottom: var(--space-8);
+    }
+
+    .section-kicker {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      letter-spacing: var(--tracking-wide);
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: var(--space-2);
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: clamp(1.5rem, 2.6vw, 2.05rem);
+      font-weight: 700;
+      line-height: var(--leading-snug);
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .section-title .muted {
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .prose {
+      max-width: 66ch;
+      font-size: var(--text-base);
+      color: var(--text-primary);
+      margin: 0 0 var(--space-4);
+    }
+
+    .prose-muted {
+      max-width: 66ch;
+      font-size: var(--text-base);
+      color: var(--text-secondary);
+      margin: 0 0 var(--space-4);
+    }
+
+    code:not(pre code) {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    /* 开放式双栏细线分栏（取代圆角重阴影盒子） */
+    .split-2 {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: var(--space-12);
+      align-items: start;
+    }
+
+    .split-equal {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-8);
+      align-items: start;
+    }
+
+    .split-3-hairline {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      margin-block: var(--space-8);
+    }
+
+    .hairline-col {
+      padding: var(--space-6) var(--space-6) var(--space-6) 0;
+    }
+
+    .hairline-col + .hairline-col {
+      padding-left: var(--space-6);
+      border-left: 1px solid var(--border-subtle);
+    }
+
+    .col-index {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: var(--tracking-wide);
+      margin-bottom: var(--space-2);
+    }
+
+    .col-heading {
+      margin: 0 0 var(--space-2);
+      font-size: var(--text-lg);
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .col-body {
+      margin: 0;
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+
+    /* 编辑感侧边注记块（左竖线 + 浅底，零投影） */
+    .editorial-callout {
+      padding: var(--space-6);
+      border-left: 3px solid var(--accent);
+      background: var(--bg-canvas);
+      border-top: 1px solid var(--border-subtle);
+      border-right: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    }
+
+    .band-paper .editorial-callout {
+      background: var(--bg-surface);
+    }
+
+    .editorial-callout.is-pass {
+      border-left-color: var(--pass);
+    }
+
+    .editorial-callout.is-link {
+      border-left-color: var(--link);
+    }
+
+    .callout-label {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      letter-spacing: var(--tracking-wide);
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: var(--space-2);
+    }
+
+    .editorial-callout.is-pass .callout-label {
+      color: var(--pass);
+    }
+
+    .editorial-callout.is-link .callout-label {
+      color: var(--link);
+    }
+
+    .callout-title {
+      margin: 0 0 var(--space-3);
+      font-size: var(--text-lg);
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .callout-list {
+      margin: 0;
+      padding-left: 1.2rem;
+      color: var(--text-secondary);
+      font-size: var(--text-sm);
+      line-height: 1.7;
+    }
+
+    .callout-list li + li {
+      margin-top: var(--space-2);
+    }
+
+    .callout-list strong {
+      color: var(--text-primary);
+    }
+
+    /* Mobbin 式实景产品嵌框：LC 169 摩尔投票交互步进演示器 */
+    .demo-bezel {
+      background: var(--bg-subtle);
+      padding: var(--space-4);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-subtle);
+      margin-bottom: var(--space-8);
+    }
+
+    .demo-stage {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: var(--space-6);
+    }
+
+    .demo-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      padding-bottom: var(--space-4);
+      margin-bottom: var(--space-6);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .demo-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .demo-kicker {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      color: var(--text-secondary);
+    }
+
+    .demo-heading {
+      margin: 0;
+      font-size: var(--text-lg);
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    /* 分段切换控件（Mobbin iOS/Web 风格） */
+    .segmented {
+      display: inline-flex;
+      padding: 3px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      gap: 2px;
+    }
+
+    .seg-btn {
+      min-height: 32px;
+      padding: 0 var(--space-3);
+      border: 1px solid transparent;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color var(--duration-fast) var(--ease-out),
+                  color var(--duration-fast) var(--ease-out),
+                  border-color var(--duration-fast) var(--ease-out);
+    }
+
+    .seg-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .seg-btn[aria-pressed="true"] {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border-color: var(--border-subtle);
+    }
+
+    .seg-btn[aria-pressed="true"].is-bug-mode {
+      color: var(--accent);
+      border-color: rgba(191, 69, 32, 0.30);
+    }
+
+    .seg-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .array-track {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: var(--space-3);
+      margin-bottom: var(--space-6);
+    }
+
+    .array-cell {
+      padding: var(--space-4) var(--space-3);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      background: var(--bg-canvas);
+      text-align: center;
+      transition: border-color var(--duration-fast) var(--ease-out),
+                  background-color var(--duration-fast) var(--ease-out);
+    }
+
+    .array-cell.is-past {
+      opacity: 0.58;
+    }
+
+    .array-cell.is-active {
+      background: var(--pass-tint);
+      border-color: var(--pass);
+    }
+
+    .array-cell.is-active.is-bug-hit {
+      background: var(--accent-tint);
+      border-color: var(--accent);
+    }
+
+    .cell-idx {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .cell-val {
+      font-family: var(--font-mono);
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .cell-tag {
+      margin-top: 6px;
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--text-secondary);
+      min-height: 18px;
+    }
+
+    .array-cell.is-active .cell-tag {
+      color: var(--pass);
+    }
+
+    .array-cell.is-active.is-bug-hit .cell-tag {
+      color: var(--accent);
+    }
+
+    .demo-readout {
+      display: grid;
+      grid-template-columns: auto auto 1fr;
+      gap: var(--space-6);
+      align-items: center;
+      padding: var(--space-4);
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      margin-bottom: var(--space-4);
+    }
+
+    .stat-pill {
+      padding-right: var(--space-6);
+      border-right: 1px solid var(--border-subtle);
+    }
+
+    .stat-pill-label {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      color: var(--text-secondary);
+    }
+
+    .stat-pill-num {
+      font-family: var(--font-mono);
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .stat-pill-num.is-alert {
+      color: var(--accent);
+    }
+
+    .step-explain {
+      margin: 0;
+      font-size: var(--text-sm);
+      color: var(--text-primary);
+      line-height: 1.6;
+    }
+
+    .demo-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .step-counter {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      color: var(--text-secondary);
+    }
+
+    /* 代码块容器（局部 overflow-x: auto + 复制按钮） */
+    .code-block {
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      overflow: hidden;
+      margin-block: var(--space-6);
+    }
+
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      padding: var(--space-3) var(--space-4);
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .code-path {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      color: var(--text-secondary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .code-wrap {
+      overflow-x: auto;
+      padding: var(--space-4) var(--space-6);
+    }
+
+    .code-wrap pre {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      line-height: 1.68;
+      color: var(--text-primary);
+    }
+
+    .copy-btn {
+      min-height: 30px;
+      padding: 0 12px;
+      font-size: var(--text-xs);
+      min-width: 82px;
+    }
+
+    .copy-btn.is-copied {
+      border-color: var(--pass);
+      color: var(--pass);
+      background: var(--pass-tint);
+    }
+
+    /* 表格规范：仅横向发丝线、无竖向网格线、局部横向滚动 */
+    .table-wrap {
+      overflow-x: auto;
+      border-top: 1px solid var(--border-strong);
+      border-bottom: 1px solid var(--border-subtle);
+      margin-block: var(--space-6);
+      background: var(--bg-surface);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: var(--text-sm);
+      min-width: 560px;
+    }
+
+    thead th {
+      padding: var(--space-3) var(--space-4);
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-canvas);
+    }
+
+    tbody td {
+      padding: var(--space-3) var(--space-4);
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      vertical-align: top;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover td {
+      background: rgba(247, 245, 240, 0.55);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 9px;
+      border-radius: var(--radius-pill);
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-pass {
+      background: var(--pass-tint);
+      color: var(--pass);
+    }
+
+    .badge-accent {
+      background: var(--accent-tint);
+      color: var(--accent);
+    }
+
+    .badge-link {
+      background: var(--link-tint);
+      color: var(--link);
+    }
+
+    /* Git 冲突三段可视化框 */
+    .conflict-box {
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      overflow: hidden;
+      margin-bottom: var(--space-6);
+    }
+
+    .conflict-band {
+      padding: var(--space-4);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .conflict-band:last-child {
+      border-bottom: none;
+    }
+
+    .conflict-head {
+      background: var(--pass-tint);
+    }
+
+    .conflict-div {
+      background: var(--bg-subtle);
+      padding-block: var(--space-2);
+    }
+
+    .conflict-feat {
+      background: var(--link-tint);
+    }
+
+    .conflict-marker {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .conflict-head .conflict-marker { color: var(--pass); }
+    .conflict-div .conflict-marker { color: var(--text-secondary); margin-bottom: 0; }
+    .conflict-feat .conflict-marker { color: var(--link); }
+
+    .conflict-desc {
+      margin: 0;
+      font-size: var(--text-sm);
+      color: var(--text-primary);
+    }
+
+    /* 课尾自测 3 条编辑风清单 */
+    .check-list {
+      border-top: 1px solid var(--border-strong);
+    }
+
+    .check-row {
+      display: grid;
+      grid-template-columns: 64px 1fr auto;
+      gap: var(--space-6);
+      align-items: baseline;
+      padding-block: var(--space-6);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .check-num {
+      font-family: var(--font-mono);
+      font-size: var(--text-xl);
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .check-heading {
+      margin: 0 0 var(--space-2);
+      font-size: var(--text-lg);
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .check-text {
+      margin: 0;
+      max-width: 64ch;
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+
+    /* 页脚 */
+    .site-footer {
+      padding-block: var(--space-12);
+      background: var(--bg-canvas);
+      font-size: var(--text-xs);
+      color: var(--text-secondary);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+    }
+
+    .footer-inner a {
+      color: var(--link);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .footer-inner a:hover {
+      text-decoration: underline;
+    }
+
+    /* 响应式断点（1440px / 768px / 375px 零横向溢出） */
+    @media (max-width: 960px) {
+      .nav-links {
+        display: none;
+      }
+      .metrics-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .metric-cell {
+        padding: var(--space-4);
+      }
+      .metric-cell + .metric-cell {
+        border-left: none;
+        padding-left: var(--space-4);
+      }
+      .metric-cell:nth-child(even) {
+        border-left: 1px solid var(--border-subtle);
+      }
+      .metric-cell:nth-child(n+3) {
+        border-top: 1px solid var(--border-subtle);
+      }
+      .split-2,
+      .split-equal,
+      .split-3-hairline {
+        grid-template-columns: 1fr;
+        gap: var(--space-6);
+      }
+      .hairline-col {
+        padding: var(--space-4) 0;
+      }
+      .hairline-col + .hairline-col {
+        padding-left: 0;
+        border-left: none;
+        border-top: 1px solid var(--border-subtle);
+      }
+      .demo-readout {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-4);
+      }
+      .step-explain {
+        grid-column: 1 / -1;
+      }
+      .stat-pill {
+        border-right: none;
+        padding-right: 0;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding-inline: var(--space-4);
+      }
+      .section-pad {
+        padding-block: var(--space-12);
+      }
+      .hero-pad {
+        padding-top: var(--space-12);
+      }
+      .editorial-guides {
+        background-image: none;
+        border-right: none;
+      }
+      .array-track {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .array-cell {
+        padding: var(--space-3) 4px;
+      }
+      .cell-val {
+        font-size: 1.15rem;
+      }
+      .cell-tag {
+        font-size: 11px;
+      }
+      .check-row {
+        grid-template-columns: 1fr;
+        gap: var(--space-2);
+      }
+    }
+
+    /* 强制无障碍降级 */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <!-- 吸顶导航：滚过首屏后浮现主 CTA -->
+    <header class="site-header" id="siteHeader">
+      <div class="container header-inner">
+        <a href="#top" class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>COURTHUB · DAY 07</span>
+        </a>
+        <nav aria-label="章节导航">
+          <ul class="nav-links">
+            <li><a href="#sec-lc11">LC 11</a></li>
+            <li><a href="#sec-lc169">LC 169 演示</a></li>
+            <li><a href="#sec-check">8 用例与八股</a></li>
+            <li><a href="#sec-git">Git 冲突与复审</a></li>
+            <li><a href="#sec-quiz">课尾自测</a></li>
+          </ul>
+        </nav>
+        <a href="#lc169-demo" class="btn btn-primary btn-sm header-cta" id="headerCta">互动步进演示 ↓</a>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- HERO 首屏（暖纸底 + 贯穿纵向辅助网格 + 同字号双色标题） -->
+      <section class="band-paper" id="heroSentinel">
+        <div class="container editorial-guides hero-pad">
+          <div class="eyebrow-bar tabular">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            <span class="eyebrow-strong">2026-12-06</span>
+            <span>·</span>
+            <span>期末稳扎期 1 · 2h15m</span>
+            <span>·</span>
+            <span>LC 169 59/59 AC (1ms)</span>
+            <span>·</span>
+            <span>BookingServiceCheck 8/8 PASS</span>
+          </div>
+
+          <h1 class="hero-title">
+            <span class="hero-title-main">摩尔投票、Git 分支冲突与自动化测试收周。</span>
+            <span class="hero-title-sub">从 LC 11 块级作用域纠偏，到 8/8 测试闭环与 Week 1 防空加固。</span>
+          </h1>
+
+          <p class="hero-lead">
+            本节严格停在 2.5h 上限内的可提交点：闭卷巩固双指针、拿下 Hot 100 / 408 同源题 <code>LC 169</code>、补齐 D5 八股卡、打通 <code>BookingServiceCheck</code> 8 用例与 <code>feature/price</code> 冲突合并，并在 Carbon 全量复审后当场修复 <code>User</code> / <code>TimeSlot</code> 防空漏洞。
+          </p>
+
+          <div class="hero-actions">
+            <a href="#lc169-demo" class="btn btn-primary">体验 LC 169 擂台步进 →</a>
+            <a href="#sec-quiz" class="btn btn-secondary">速览课尾 3/3 验收</a>
+          </div>
+
+          <div class="metrics-strip tabular" aria-label="今日核心实测指标">
+            <div class="metric-cell">
+              <div class="metric-label">LC 169 · 多数元素</div>
+              <div class="metric-value accent">59 / 59</div>
+              <div class="metric-note">1 ms 击败 99.99% · O(n) / O(1)</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-label">BookingServiceCheck</div>
+              <div class="metric-value pass">8 / 8</div>
+              <div class="metric-note">本机 JDK 21 实跑全通（含修复后重跑）</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-label">Carbon Week 1 复审</div>
+              <div class="metric-value">16 文件</div>
+              <div class="metric-note">当场落地 Bug #1 isBlank() 校验</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-label">课尾 3 题验收</div>
+              <div class="metric-value pass">3 / 3</div>
+              <div class="metric-note">实学 2h15m · Week 1 圆满收口</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 01: LC 11 闭卷回顾 -->
+      <section class="band-white" id="sec-lc11">
+        <div class="container editorial-guides section-pad">
+          <div class="section-head">
+            <span class="section-kicker">01 / 开场闭卷回顾</span>
+            <h2 class="section-title">LC 11. 盛最多水的容器 <span class="muted">— 思路与复杂度稳过，扫清块级作用域坑</span></h2>
+          </div>
+
+          <div class="split-2">
+            <div>
+              <p class="prose">
+                开场闭卷复习双指针核心策略：移动矮板才可能换到更高的墙、<code>width = right - left</code> 必须在移动指针前先锁死，以及时间复杂度 <code>O(n)</code>、空间复杂度 <code>O(1)</code> 全部稳定答对。
+              </p>
+              <p class="prose-muted">
+                唯一暴露的编译卡点不在算法逻辑，而在 Java 变量生命周期与大小写细节——这正是闭卷手写最有价值的真实信号。
+              </p>
+            </div>
+
+            <aside class="editorial-callout" aria-label="LC 11 块级作用域卡点实录">
+              <div class="callout-label">真实卡点 · 块级作用域</div>
+              <h3 class="callout-title">把 <code>int minHeight</code> 写进 <code>if / else</code> 内部导致找不到符号</h3>
+              <ul class="callout-list">
+                <li><strong>错误根因</strong>：分别在 <code>if { ... }</code> 与 <code>else { ... }</code> 内部声明了 <code>int minHeight</code>，变量一出对应花括号 <code>}</code> 即刻销毁，导致循环底部 <code>width * minHeight</code> 编译报错。</li>
+                <li><strong>纠偏写法</strong>：在 <code>while</code> 循环内、<code>if</code> 外统一声明 <code>int minHeight;</code>，一次过关。</li>
+                <li><strong>顺手提醒</strong>：Java 严格区分大小写，<code>minheight</code> 与 <code>minHeight</code> 是两个完全不同的变量名。</li>
+              </ul>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 02: LC 169 多数元素 + 交互步进演示器 -->
+      <section class="band-paper" id="sec-lc169">
+        <div class="container editorial-guides section-pad">
+          <div class="section-head">
+            <span class="section-kicker">02 / 每日新题 · Hot 100 &amp; 408 同源</span>
+            <h2 class="section-title">LC 169. 多数元素 <span class="muted">— Boyer-Moore 摩尔投票法（1 ms 击败 99.99%）</span></h2>
+          </div>
+
+          <p class="prose">
+            把数组看成擂台打架：不同阵营「一换一」同归于尽，因为多数元素严格超过半数，最后留在擂台上的 <code>candidate</code> 必是答案（时间 <code>O(n)</code>、空间 <code>O(1)</code>）。对比主动追问的常见计数写法 <code>HashMap&lt;Integer, Integer&gt;</code>（时间 <code>O(n)</code>、空间 <code>O(n)</code>，因元素数值范围太大不能直接开 <code>int[26]</code>），摩尔投票把空间压到极致。
+          </p>
+
+          <!-- Mobbin 风格产品嵌框：LC 169 步进演示器 -->
+          <div class="demo-bezel" id="lc169-demo">
+            <div class="demo-stage" aria-live="polite">
+              <div class="demo-topbar">
+                <div class="demo-title-group">
+                  <span class="demo-kicker">INTERACTIVE TRACE · ARRAY = [2, 1, 1, 2, 2]</span>
+                  <h3 class="demo-heading">摩尔投票擂台步进演示器（可切换对照「缺 else if」错版）</h3>
+                </div>
+                <div class="segmented" role="group" aria-label="演示模式切换">
+                  <button type="button" class="seg-btn" id="modeCorrect" aria-pressed="true">正解：if / else if</button>
+                  <button type="button" class="seg-btn is-bug-mode" id="modeBug" aria-pressed="false">反例：缺 else if</button>
+                </div>
+              </div>
+
+              <div class="array-track tabular" id="arrayTrack" role="list" aria-label="数组元素与当前指针位置"></div>
+
+              <div class="demo-readout tabular">
+                <div class="stat-pill">
+                  <div class="stat-pill-label">CANDIDATE（擂主）</div>
+                  <div class="stat-pill-num" id="readCandidate">2</div>
+                </div>
+                <div class="stat-pill">
+                  <div class="stat-pill-label">COUNT（票数）</div>
+                  <div class="stat-pill-num" id="readCount">1</div>
+                </div>
+                <p class="step-explain" id="stepExplain"></p>
+              </div>
+
+              <div class="demo-controls">
+                <div class="control-group">
+                  <button type="button" class="btn btn-secondary btn-sm" id="btnPrev">← 上一步</button>
+                  <button type="button" class="btn btn-primary btn-sm" id="btnNext">下一步 →</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btnReset">重置</button>
+                </div>
+                <span class="step-counter tabular" id="stepCounter">STEP 1 / 5 · i = 0</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3 处连环卡点：开放式 1px 发丝线三栏 -->
+          <div class="split-3-hairline">
+            <div class="hairline-col">
+              <div class="col-index">BUG 01 · 越界</div>
+              <h3 class="col-heading">换擂主误写 <code>nums[i + 1]</code></h3>
+              <p class="col-body">推思路时误答 <code>count == 0</code> 应取下一个元素；拿 <code>[2, 1, 2]</code> 走到 <code>i = 2</code> 直接越界。正确做法是当场接管：<code>candidate = nums[i]; count = 1;</code>。</p>
+            </div>
+            <div class="hairline-col">
+              <div class="col-index">BUG 02 · 漏末位</div>
+              <h3 class="col-heading">循环误写 <code>i &lt; nums.length - 1</code></h3>
+              <p class="col-body">少扫数组最后一个元素，遇到 <code>[2, 1, 1]</code> 时漏掉末尾的 <code>1</code> 错返回 <code>2</code>；改为全扫 <code>i &lt; nums.length</code>。</p>
+            </div>
+            <div class="hairline-col">
+              <div class="col-index">BUG 03 · 缺互斥</div>
+              <h3 class="col-heading">第 10 行写独立 <code>if</code> 缺 <code>else if</code></h3>
+              <p class="col-body">在 <code>[2, 1, 1, 2, 2]</code> 换完新擂主后，紧接着命中下一个 <code>if</code> 自己给自己多加 1 票变成 <code>2</code> 票！改三分支互斥后 <strong>59/59 AC，1 ms</strong>。</p>
+            </div>
+          </div>
+
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-path">LC 169 · Boyer-Moore 摩尔投票法（三分支严格互斥）</span>
+              <button type="button" class="btn btn-secondary copy-btn" data-copy-target="codeLc169">复制代码</button>
+            </div>
+            <div class="code-wrap">
+              <pre><code id="codeLc169">int candidate = 0;
+int count = 0;
+for (int i = 0; i &lt; nums.length; i++) {
+    if (count == 0) {
+        candidate = nums[i]; // 票数归零，当前元素上台做新擂主
+        count = 1;
+    } else if (nums[i] == candidate) { // 必须 else if，防换主当轮自加成 2 票
+        count++;
+    } else {
+        count--;
+    }
+}
+return candidate;</code></pre>
+            </div>
+          </div>
+
+          <aside class="editorial-callout is-link">
+            <div class="callout-label">408 考研彩蛋 · 二次验票</div>
+            <h3 class="callout-title">若题目不保证多数元素一定存在，必须另开新计数器重扫</h3>
+            <p class="col-body">
+              擂台法只保证「如果多数元素存在，留下的必是它」；如果题干不保证一定存在，最后必须<strong>另开新计数器变量 <code>realCount</code></strong> 再遍历一遍数组，确认 <code>realCount &gt; nums.length / 2</code> 才算真正成立。
+            </p>
+          </aside>
+        </div>
+      </section>
+
+      <!-- SECTION 03: D5 八股卡、防御性拷贝与 BookingServiceCheck 8 用例 -->
+      <section class="band-white" id="sec-check">
+        <div class="container editorial-guides section-pad">
+          <div class="section-head">
+            <span class="section-kicker">03 / 八股补账与自动化测试</span>
+            <h2 class="section-title">D5 八股卡纠偏、防御性拷贝与 <code>BookingServiceCheck</code> <span class="muted">— 8 / 8 PASS</span></h2>
+          </div>
+
+          <div class="split-equal" style="margin-bottom: var(--space-12);">
+            <aside class="editorial-callout">
+              <div class="callout-label">D5 八股卡 · bagu/java基础/抽象类与接口的区别.md</div>
+              <h3 class="callout-title">第 2 问一次过关，第 1 问当场清掉 2 个经典误区</h3>
+              <ul class="callout-list">
+                <li><strong>稳过项</strong>：最多 <code>extends</code> 1 个抽象类，但可同时 <code>implements</code> 多个接口。</li>
+                <li><strong>误区 1 纠偏</strong>：「抽象类可以创造对象」→ 错！对照 <code>Person</code>，<code>new Person(...)</code> 直接编译报错；抽象类可放普通成员变量与构造器（供子类 <code>super</code> 调用），代表 <strong>Is-A</strong>。</li>
+                <li><strong>误区 2 纠偏</strong>：「接口只有一个抽象方法」→ 错！对照 <code>PricingStrategy</code>，接口可定义<strong>多个</strong>抽象方法，无普通实例成员变量，代表 <strong>Can-Do</strong>。</li>
+              </ul>
+            </aside>
+
+            <aside class="editorial-callout is-pass">
+              <div class="callout-label">防御性拷贝 · BookingService.listCourts()</div>
+              <h3 class="callout-title"><code>return new ArrayList&lt;&gt;(courts);</code> 保护私有真身</h3>
+              <ul class="callout-list">
+                <li><strong>你的原话总结</strong>：若直接返回 <code>courts</code>，外面一句 <code>.clear()</code> 会直接删掉私有真对象。</li>
+                <li><strong>两次调用分清真假身</strong>：<code>svc.listCourts().clear()</code> 清空的是<strong>副本 #1</strong>；下一句 <code>svc.listCourts().size()</code> 是从私有真身重新复制出的<strong>副本 #2</strong>，数据完好无损。</li>
+              </ul>
+            </aside>
+          </div>
+
+          <h3 style="margin: 0 0 var(--space-2); font-size: var(--text-xl);">手写 <code>BookingServiceCheck.java</code> 8 用例全量清单</h3>
+          <p class="prose-muted">
+            初跑 <code>7 / 8 PASS</code>：发现用例 4 把 <code>catch</code> 文案误印成 <code>"FAIL 用例4"</code> 且捕获写宽为 <code>Exception</code>，用例 5 用 <code>OutsiderPricing</code>（<code>60.0</code>）却按 <code>== 0.0</code> 断言。将前置建单移出 <code>try</code> 并修完两处后，本机 JDK 21 实跑 <strong><code>8 / 8 PASS</code></strong>。
+          </p>
+
+          <div class="table-wrap tabular">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 110px;">用例</th>
+                  <th>测试场景</th>
+                  <th>核心断言 / 验证点</th>
+                  <th style="width: 110px;">实跑状态</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>用例 1</strong></td>
+                  <td>正常预约</td>
+                  <td><code>Booking</code> 创建成功且返回合法对象</td>
+                  <td><span class="badge badge-pass">PASS</span></td>
+                </tr>
+                <tr>
+                  <td><strong>用例 2</strong></td>
+                  <td>相邻时段 <code>[8, 10)</code> vs <code>[10, 12)</code></td>
+                  <td>紧挨边界不判定为冲突</td>
+                  <td><span class="badge badge-pass">PASS</span></td>
+                </tr>
+                <tr>
+                  <td><strong>用例 3</strong></td>
+                  <td>同场地同时间冲突</td>
+                  <td>拦截并抛出 <code>BookingException</code></td>
+                  <td><span class="badge badge-pass">PASS</span></td>
+                </tr>
+                <tr>
+                  <td><strong>用例 4</strong></td>
+                  <td>同用户跨场地同时间冲突</td>
+                  <td>精准捕获 <code>BookingException</code>（修文案与范围）</td>
+                  <td><span class="badge badge-pass">PASS</span></td>
+                </tr>
+                <tr>
+                  <td><strong>用例 5</strong></td>
+                  <td>取消后用 <code>u1</code> 重约 <code>OutsiderPricing</code></td>
+                  <td><code>CANCELLED</code> 释放时段，费用断言 <code>60.0</code></td>
+                  <td><span class="badge badge-pass">PASS</span></td>
+                </tr>
+                <tr>
+                  <td><strong>用例 6</strong></td>
+                  <td>重复取消同一预约单</td>
+                  <td>二次 <code>cancel()</code> 拦截抛出 <code>BookingException</code></td>
+                  <td><span class="badge badge-pass">PASS</span></td>
+                </tr>
+                <tr>
+                  <td><strong>用例 7</strong></td>
+                  <td>超出场地开放时间</td>
+                  <td><code>start &lt; open || end &gt; close</code> 拦截抛异常</td>
+                  <td><span class="badge badge-pass">PASS</span></td>
+                </tr>
+                <tr>
+                  <td><strong>用例 8</strong></td>
+                  <td>防御性拷贝验证</td>
+                  <td>清空 <code>listCourts()</code> 副本 #1 后副本 #2 仍完整</td>
+                  <td><span class="badge badge-pass">PASS</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 04: Git 冲突实战 + Carbon 交叉复审修复 -->
+      <section class="band-paper" id="sec-git">
+        <div class="container editorial-guides section-pad">
+          <div class="section-head">
+            <span class="section-kicker">04 / 工程协作与代码健康审计</span>
+            <h2 class="section-title">Git 分支冲突实战与 Carbon Week 1 复审修复 <span class="muted">— 16 文件核验 + Bug #1 当场落地</span></h2>
+          </div>
+
+          <div class="split-2" style="margin-bottom: var(--space-12);">
+            <div>
+              <h3 style="margin: 0 0 var(--space-3); font-size: var(--text-xl);">1. <code>feature/price</code> 冲突触发与解冲突闭环</h3>
+              <p class="prose-muted">
+                初次在子目录 <code>projects/courthub&gt;</code> 下敲路径拼接出错，回到根目录 <code>D:\claude_workzone\100days</code> 后，分别在 <code>feature/price</code>（<code>fb431e7</code>）与 <code>main</code>（<code>06f6d3a</code>）修改 <code>PeakPricing.java</code> 第 1 行，执行 <code>git merge feature/price</code> 成功触发 <code>CONFLICT</code>。
+              </p>
+              <p class="prose-muted">
+                中途因终端残留命令出现 <code>git merge feature/pricegit add ...</code> 粘连未生效；清理命令行后重新执行 <code>git add</code> + <code>git commit</code>（<code>ab05afc</code>）+ <code>git branch -d feature/price</code> 顺利收口。
+              </p>
+            </div>
+
+            <div class="conflict-box" aria-label="Git 冲突三段标记拆解">
+              <div class="conflict-band conflict-head">
+                <span class="conflict-marker">&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</span>
+                <p class="conflict-desc">当前所在分支（<code>main</code> · <code>06f6d3a</code>）的改动版本</p>
+              </div>
+              <div class="conflict-band conflict-div">
+                <span class="conflict-marker">=======  ← 上下两版本分界线</span>
+              </div>
+              <div class="conflict-band conflict-feat">
+                <p class="conflict-desc" style="margin-bottom: 4px;">待合入分支（<code>feature/price</code> · <code>fb431e7</code>）的改动版本</p>
+                <span class="conflict-marker">&gt;&gt;&gt;&gt;&gt;&gt;&gt; feature/price</span>
+              </div>
+            </div>
+          </div>
+
+          <h3 style="margin: 0 0 var(--space-3); font-size: var(--text-xl);">2. Carbon（<code>medium</code>）Week 1 全量复审 &amp; 当场修复 Bug #1</h3>
+          <p class="prose">
+            Carbon 交叉复审全部 <strong>16 个 Java 文件</strong>，确认 <code>PeakPricing</code> 整点计算、<code>findCourtById</code>、<code>cancelBooking</code>、<code>Booking.cancel()</code> 健康无 bug；经 Hydrogen 过滤呈现 Top 3 真隐患后，当场落地修复 <strong>Bug #1</strong>——为 <code>User.java</code>（<code>super(name);</code> 之后）与 <code>TimeSlot.java</code> 构造器补齐 <code>== null || isBlank()</code> 防空校验，重跑 <code>BookingServiceCheck</code> 依然 <strong><code>8 / 8 PASS</code></strong>。
+          </p>
+
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-path">projects/courthub/src/com/courthub/User.java &amp; TimeSlot.java</span>
+              <button type="button" class="btn btn-secondary copy-btn" data-copy-target="codeFix">复制代码</button>
+            </div>
+            <div class="code-wrap">
+              <pre><code id="codeFix">// User.java（紧跟 super(name); 之后）
+public User(String studentId, String name) {
+    super(name);
+    if (studentId == null || studentId.isBlank()) { // == null 放左边触发 || 短路防 NPE
+        throw new BookingException("学号不能为空");
+    }
+    this.studentId = studentId;
+}
+
+// TimeSlot.java（先拦 null 与空白串，再校验起止小时）
+public TimeSlot(String date, int startHour, int endHour) {
+    if (date == null || date.isBlank()) {           // 防止后续 date.equals() 抛 NPE
+        throw new BookingException("日期不能为空");
+    }
+    if (startHour &lt; 0 || endHour &gt; 24 || startHour &gt;= endHour) {
+        throw new BookingException("时段不合法");
+    }
+    this.date = date;
+    this.startHour = startHour;
+    this.endHour = endHour;
+}</code></pre>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>判空方式</th>
+                  <th><code>null</code></th>
+                  <th><code>""</code>（空串）</th>
+                  <th><code>"   "</code>（全空格）</th>
+                  <th>工程结论</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong><code>s == null</code></strong></td>
+                  <td><span class="badge badge-pass">拦截</span></td>
+                  <td>放行</td>
+                  <td>放行</td>
+                  <td>必须放 <code>||</code> 最左侧触发短路保护</td>
+                </tr>
+                <tr>
+                  <td><strong><code>s.isEmpty()</code></strong></td>
+                  <td><span class="badge badge-accent">抛 NPE</span></td>
+                  <td><span class="badge badge-pass">拦截</span></td>
+                  <td><span class="badge badge-accent">拦不住</span></td>
+                  <td>无法拦下用户误敲的纯空格串</td>
+                </tr>
+                <tr>
+                  <td><strong><code>s.isBlank()</code>（JDK 11+）</strong></td>
+                  <td><span class="badge badge-accent">抛 NPE</span></td>
+                  <td><span class="badge badge-pass">拦截</span></td>
+                  <td><span class="badge badge-pass">拦截</span></td>
+                  <td>搭配 <code>s == null || s.isBlank()</code> 最稳妥</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 05: 课尾自测复盘（3 / 3 过关） -->
+      <section class="band-white" id="sec-quiz">
+        <div class="container editorial-guides section-pad">
+          <div class="section-head">
+            <span class="section-kicker">05 / 课尾自测验收 · 3 / 3 全过</span>
+            <h2 class="section-title">三道核心自测题全部准确过关 <span class="muted">— Week 1 圆满收口</span></h2>
+          </div>
+
+          <div class="check-list">
+            <div class="check-row">
+              <div class="check-num tabular">Q1</div>
+              <div>
+                <h3 class="check-heading"><code>LC 169</code> 独立 <code>if</code> 错算成 <code>2</code> 票 &amp; 408 二次计数</h3>
+                <p class="check-text">准确说清缺 <code>else if</code> 会在换完新擂主当轮立刻自加 1 票变成 <code>2</code>，以及题目不保证多数元素存在时需另开新计数器重扫数组校验 <code>realCount &gt; n / 2</code>。</p>
+              </div>
+              <span class="badge badge-pass">过关 ✓</span>
+            </div>
+
+            <div class="check-row">
+              <div class="check-num tabular">Q2</div>
+              <div>
+                <h3 class="check-heading"><code>== null</code> 左置短路 &amp; <code>isEmpty()</code> vs <code>isBlank()</code> 差异</h3>
+                <p class="check-text">准确说明 <code>== null</code> 放在 <code>||</code> 左边可短路防空指针，且 <code>isEmpty()</code> 拦不住全空格 <code>"   "</code> 而 JDK 11+ 的 <code>isBlank()</code> 可连全空白串一并拦截。</p>
+              </div>
+              <span class="badge badge-pass">过关 ✓</span>
+            </div>
+
+            <div class="check-row">
+              <div class="check-num tabular">Q3</div>
+              <div>
+                <h3 class="check-heading">Git 冲突标记上下归属 &amp; 独立 <code>new BookingService()</code> 测试隔离</h3>
+                <p class="check-text">清楚区分 <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</code>（当前分支）与 <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>（待合入分支），理解每个测试用例独立创建 <code>new BookingService()</code> 可彻底防止跨用例数据污染。</p>
+              </div>
+              <span class="badge badge-pass">过关 ✓</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>CourtHub Java 后端冲刺 · Day 07 学习笔记（Editorial Landing 编辑风单文件版）</span>
+        <a href="#top">回到顶部 ↑</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      /* 1. 吸顶导航滚过首屏后浮现 CTA（Hick's Law） */
+      var header = document.getElementById('siteHeader');
+      var hero = document.getElementById('heroSentinel');
+      if (header && hero && 'IntersectionObserver' in window) {
+        var obs = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            header.classList.toggle('is-scrolled', !entry.isIntersecting);
+          });
+        }, { threshold: 0.15 });
+        obs.observe(hero);
+      }
+
+      /* 2. LC 169 [2, 1, 1, 2, 2] 摩尔投票步进演示器（支持正解 vs 缺 else if 反例） */
+      var nums = [2, 1, 1, 2, 2];
+      var traces = {
+        correct: [
+          { i: 0, cand: 2, cnt: 1, tag: '初始上台', alert: false, desc: 'i = 0 读入 2：count 为 0，2 直接上台做新擂主，count = 1。' },
+          { i: 1, cand: 2, cnt: 0, tag: '1 换 1 抵消', alert: false, desc: 'i = 1 读入 1：与擂主 2 不同，命中 else 执行 count--，票数归 0。' },
+          { i: 2, cand: 1, cnt: 1, tag: '换主 count=1', alert: false, desc: 'i = 2 读入 1：count == 0 触发换擂主（candidate = 1, count = 1），因有 else if 互斥，本轮直接结束，不会自加！' },
+          { i: 3, cand: 1, cnt: 0, tag: '再抵消归 0', alert: false, desc: 'i = 3 读入 2：与当前擂主 1 不同，执行 count--，票数再次归 0。' },
+          { i: 4, cand: 2, cnt: 1, tag: '胜出返回 2', alert: false, desc: 'i = 4 读入 2：count == 0 换擂主为 2，count = 1。遍历结束，返回正确答案 2！' }
+        ],
+        bug: [
+          { i: 0, cand: 2, cnt: 1, tag: '初始擂主 2', alert: false, desc: '初始状态（i = 0）：candidate = nums[0] = 2，count = 1，准备从 i = 1 开始遍历。' },
+          { i: 1, cand: 2, cnt: 0, tag: '1 换 1 抵消', alert: false, desc: 'i = 1 读入 1：与擂主 2 不同，执行 count--，票数归 0。' },
+          { i: 2, cand: 1, cnt: 2, tag: '当轮错加成 2!', alert: true, desc: 'i = 2 读入 1：count == 0 刚换主为 1（count = 1），因第 10 行写独立 if 缺 else if，当轮又命中 nums[2] == candidate，自己给自己加成 2 票！' },
+          { i: 3, cand: 1, cnt: 1, tag: '抵消仍剩 1', alert: true, desc: 'i = 3 读入 2：与 1 抵消后 count 只从 2 降到 1（本应归 0），导致 2 没能清掉 1！' },
+          { i: 4, cand: 1, cnt: 0, tag: '错返回 1!', alert: true, desc: 'i = 4 读入 2：count 降到 0 但循环已结束，最终错误返回 candidate = 1（正解应为 2）！' }
+        ]
+      };
+
+      var mode = 'correct';
+      var step = 0;
+
+      var track = document.getElementById('arrayTrack');
+      var readCandidate = document.getElementById('readCandidate');
+      var readCount = document.getElementById('readCount');
+      var stepExplain = document.getElementById('stepExplain');
+      var stepCounter = document.getElementById('stepCounter');
+      var btnPrev = document.getElementById('btnPrev');
+      var btnNext = document.getElementById('btnNext');
+      var btnReset = document.getElementById('btnReset');
+      var modeCorrect = document.getElementById('modeCorrect');
+      var modeBug = document.getElementById('modeBug');
+
+      function renderDemo() {
+        var list = traces[mode];
+        var cur = list[step];
+        track.innerHTML = '';
+        nums.forEach(function (val, idx) {
+          var cell = document.createElement('div');
+          cell.className = 'array-cell';
+          cell.setAttribute('role', 'listitem');
+          if (idx < step) cell.classList.add('is-past');
+          if (idx === step) {
+            cell.classList.add('is-active');
+            if (cur.alert) cell.classList.add('is-bug-hit');
+          }
+          cell.innerHTML =
+            '<div class="cell-idx">i = ' + idx + '</div>' +
+            '<div class="cell-val">' + val + '</div>' +
+            '<div class="cell-tag">' + (idx === step ? cur.tag : (idx < step ? '已扫' : '待扫')) + '</div>';
+          track.appendChild(cell);
+        });
+
+        readCandidate.textContent = cur.cand;
+        readCount.textContent = cur.cnt;
+        readCount.classList.toggle('is-alert', cur.alert);
+        stepExplain.textContent = cur.desc;
+        stepCounter.textContent = 'STEP ' + (step + 1) + ' / ' + list.length + ' · i = ' + cur.i;
+
+        btnPrev.disabled = step === 0;
+        btnNext.disabled = step === list.length - 1;
+        btnReset.disabled = step === 0;
+
+        modeCorrect.setAttribute('aria-pressed', mode === 'correct' ? 'true' : 'false');
+        modeBug.setAttribute('aria-pressed', mode === 'bug' ? 'true' : 'false');
+      }
+
+      btnPrev.addEventListener('click', function () {
+        if (step > 0) { step--; renderDemo(); }
+      });
+      btnNext.addEventListener('click', function () {
+        if (step < nums.length - 1) { step++; renderDemo(); }
+      });
+      btnReset.addEventListener('click', function () {
+        step = 0; renderDemo();
+      });
+      modeCorrect.addEventListener('click', function () {
+        if (mode !== 'correct') { mode = 'correct'; step = 0; renderDemo(); }
+      });
+      modeBug.addEventListener('click', function () {
+        if (mode !== 'bug') { mode = 'bug'; step = 0; renderDemo(); }
+      });
+
+      renderDemo();
+
+      /* 3. 代码块一键复制（含降级兜底与防抖状态） */
+      var copyButtons = document.querySelectorAll('[data-copy-target]');
+      copyButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var targetId = btn.getAttribute('data-copy-target');
+          var codeEl = document.getElementById(targetId);
+          if (!codeEl) return;
+          var text = codeEl.textContent || '';
+
+          function markCopied() {
+            btn.textContent = '已复制 ✓';
+            btn.classList.add('is-copied');
+            btn.disabled = true;
+            setTimeout(function () {
+              btn.textContent = '复制代码';
+              btn.classList.remove('is-copied');
+              btn.disabled = false;
+            }, 1400);
+          }
+
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(markCopied).catch(function () {
+              fallbackCopy(text, markCopied);
+            });
+          } else {
+            fallbackCopy(text, markCopied);
+          }
+        });
+      });
+
+      function fallbackCopy(text, cb) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); cb(); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+    })();
+  </script>
+</body>
+</html>
